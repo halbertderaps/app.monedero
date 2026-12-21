@@ -1,4 +1,4 @@
-export const VERSION='0.1.2 DEV';
+export const VERSION='0.2.0 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -46,7 +46,7 @@ export const monthLabel=m=>new Intl.DateTimeFormat('es-ES',{month:'long',year:'n
 export const dateLabel=d=>d?d.split('-').reverse().join('/'):'—';
 export const types={bank:'Cuenta bancaria',cash:'Efectivo',investment:'Inversión',savings:'Ahorro / depósito',debt:'Préstamo / deuda',credit:'Tarjeta de crédito'};
 export const moves={income:'Ingreso',expense:'Gasto',transfer:'Transferencia',adjustment:'Ajuste de valoración'};
-export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false},closed:[],created:today()});
+export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],templates:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false},closed:[],created:today()});
 export const accountList=s=>[...s.accounts,...s.cards.filter(x=>x.type==='credit').map(c=>({id:c.id,name:c.name,type:'credit',opening:-(c.debt||0),color:c.color,institution:'Tarjeta'}))];
 export const accountName=(s,id)=>accountList(s).find(a=>a.id===id)?.name||'Sin cuenta';
 export const liability=a=>['debt','credit'].includes(a.type);
@@ -86,17 +86,101 @@ export function validateTx(s,t){
 }
 export function validDate(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v}
 export function validMonth(v){return typeof v==='string'&&validDate(v+'-01')}
-export function dueDates(r,until=today()){const dates=[];let m=r.start.slice(0,7),n=0;while(m<=until.slice(0,7)&&n++<1200){let d=m+'-'+String(Math.min(+r.start.slice(8),lastDay(m))).padStart(2,'0');if(d>=r.start&&d<=until&&(!r.end||d<=r.end))dates.push(d);m=shiftMonth(m,r.frequency==='annual'?12:1)}return dates}
-export function applyRecurring(s,id,until=today()){const r=s.recurring.find(x=>x.id===id);if(!r||!r.active)return 0;let count=0;for(const date of dueDates(r,until)){const key='rec-'+r.id+'-'+date;if(s.transactions.some(t=>t.id===key)||r.skipped?.includes(date))continue;const t={id:key,description:r.description,type:r.type,date,account:r.account,to:r.to,category:r.category,amount:r.amount,origin:'recurring',originId:r.id};validateTx(s,t);s.transactions.push(t);count++}return count}
+// Scheduled bookkeeping is local; it never contacts a bank or initiates a payment.
+export const frequencies={daily:'Diaria',weekly:'Semanal',monthly:'Mensual',quarterly:'Trimestral',semiannual:'Semestral',annual:'Anual'};
+const dayMs=86400000;
+const utcDay=d=>Date.parse(d+'T00:00:00Z');
+const isoDay=n=>new Date(n).toISOString().slice(0,10);
+export function plusDays(d,n){return isoDay(utcDay(d)+n*dayMs)}
+export function validateRule(s,r){
+ if(!r||!r.id||typeof r.description!=='string'||!r.description.trim()||!validDate(r.start)||!Object.hasOwn(frequencies,r.frequency)||!['auto','manual'].includes(r.mode??'manual')||typeof r.active!=='boolean'||(r.end&&(!validDate(r.end)||r.end<r.start))||(r.effectiveFrom&&(!validDate(r.effectiveFrom)||r.effectiveFrom<r.start))||(r.skipped&&(!Array.isArray(r.skipped)||r.skipped.some(x=>!validDate(x)))))throw Error('Revisa la programación, las fechas y la frecuencia.');
+ validateTx(s,{...r,date:r.start});
+}
+function monthDistance(a,b){return (+b.slice(0,4)-+a.slice(0,4))*12+ +b.slice(5,7)- +a.slice(5,7)}
+export function dueDates(r,until=today(),from=r.effectiveFrom||r.start){
+ if(!validDate(r.start)||!validDate(until)||!validDate(from)||!Object.hasOwn(frequencies,r.frequency))throw Error('Fecha o frecuencia programada no válida.');
+ const lower=[r.start,r.effectiveFrom||r.start,from].sort().at(-1),upper=r.end&&r.end<until?r.end:until;
+ if(lower>upper)return [];
+ const dates=[],append=d=>{if(d>=lower&&d<=upper){if(dates.length>=10000)throw Error('Hay más de 10.000 vencimientos; acota la fecha inicial.');dates.push(d)}};
+ if(r.frequency==='daily'||r.frequency==='weekly'){
+  const step=r.frequency==='weekly'?7:1,anchor=utcDay(r.start),start=Math.max(0,Math.ceil((utcDay(lower)-anchor)/(step*dayMs)));
+  for(let n=start;anchor+n*step*dayMs<=utcDay(upper);n++)append(isoDay(anchor+n*step*dayMs));
+ }else{
+  const step={monthly:1,quarterly:3,semiannual:6,annual:12}[r.frequency],anchor=r.start.slice(0,7);
+  const first=Math.max(0,Math.floor(monthDistance(anchor,lower.slice(0,7))/step));
+  for(let n=first;;n++){const m=shiftMonth(anchor,n*step);if(m>upper.slice(0,7))break;append(m+'-'+String(Math.min(+r.start.slice(8),lastDay(m))).padStart(2,'0'));}
+ }
+ return dates;
+}
+const occurrenceId=(r,date)=>'rec-'+r.id+'-'+date;
+const txKey=t=>JSON.stringify([t.date,t.type,t.account,t.type==='transfer'?t.to:'',t.amount]);
+const recurringTx=(r,date)=>({id:occurrenceId(r,date),description:r.description,type:r.type,date,account:r.account,to:r.type==='transfer'?r.to:'',category:['income','expense'].includes(r.type)?r.category:'',card:r.type==='expense'?(r.card||''):'',amount:r.amount,notes:r.notes||'',origin:'recurring',originId:r.id});
+export function recurringPending(s,r,until=today()){
+ if(!r?.active)return [];
+ const ids=new Set(s.transactions.map(t=>t.id)),skipped=new Set(r.skipped||[]),keys=new Set(s.transactions.map(txKey));
+ return dueDates(r,until).filter(date=>!ids.has(occurrenceId(r,date))&&!skipped.has(date)).map(date=>({date,duplicate:keys.has(txKey(recurringTx(r,date)))}));
+}
+export function nextRecurring(r,after=today()){
+ if(!r?.active)return null;
+ const from=plusDays(after,1);
+ // The maximum cadence is one year; an initial date further ahead is handled too.
+ const start=[from,r.start,r.effectiveFrom||r.start].sort().at(-1),until=plusDays(start,370);
+ return dueDates(r,until,start)[0]||null;
+}
+export function applyRecurringDate(s,id,date,allowDuplicate=false,until=today()){
+ const r=s.recurring.find(x=>x.id===id);if(!r?.active)throw Error('La regla está pausada o no existe.');
+ if(!validDate(date)||date>until||!dueDates(r,date,date).includes(date))throw Error('El vencimiento no es válido o aún no ha llegado.');
+ const t=recurringTx(r,date);if(s.transactions.some(x=>x.id===t.id)||(r.skipped||[]).includes(date))return false;
+ if(!allowDuplicate&&s.transactions.some(x=>txKey(x)===txKey(t)))throw Error('Ya existe un movimiento coincidente. Revisa si corresponde a este vencimiento.');
+ validateTx(s,t);s.transactions.push(t);return true;
+}
+export function applyRecurring(s,id,until=today()){
+ const r=s.recurring.find(x=>x.id===id);if(!r?.active)return 0;
+ validateRule(s,r);let count=0;
+ for(const pending of recurringPending(s,r,until)){if(pending.duplicate)continue;const t=recurringTx(r,pending.date);validateTx(s,t);s.transactions.push(t);count++}
+ return count;
+}
+export function skipRecurring(s,id,date,until=today()){
+ const r=s.recurring.find(x=>x.id===id);if(!r?.active||!validDate(date)||date>until||!dueDates(r,date,date).includes(date))throw Error('Vencimiento no válido.');
+ if(s.transactions.some(t=>t.id===occurrenceId(r,date)))throw Error('Ya está registrado.');
+ r.skipped=[...new Set([...(r.skipped||[]),date])];
+}
+export function applyAutomatic(s,until=today()){
+ let count=0;const errors=[];
+ for(const r of s.recurring){if(r.active&&r.mode==='auto'){try{count+=applyRecurring(s,r.id,until)}catch(err){errors.push({id:r.id,message:err.message})}}}
+ return {count,errors};
+}
+export function saveRule(s,rule,previous=null,now=today()){
+ const r={...rule,mode:rule.mode||'manual',skipped:[...(previous?.skipped||rule.skipped||[])]};
+ // Edits apply prospectively to prevent retroactive duplicate or altered amounts.
+ const keys=['start','frequency','type','account','to','card','amount','category'];
+ const changed=previous&&keys.some(k=>(previous[k]??'')!==(r[k]??''));
+ if(previous&&(changed||(!previous.active&&r.active)))r.effectiveFrom=r.start>now?r.start:now;
+ else r.effectiveFrom=previous?.effectiveFrom||r.effectiveFrom||r.start;
+ if(r.effectiveFrom<r.start)r.effectiveFrom=r.start;
+ validateRule(s,r);
+ s.recurring=s.recurring.filter(x=>x.id!==r.id).concat(r);return r;
+}
+export function validateTemplate(s,t){
+ if(!t?.id||typeof t.description!=='string'||!t.description.trim()||!['income','expense','transfer','adjustment'].includes(t.type)||!Number.isSafeInteger(t.amount)||(t.type!=='adjustment'&&t.amount<0))throw Error('Plantilla no válida.');
+ validateTx(s,{...t,date:today(),amount:t.amount||1});
+}
+export function saveTemplate(s,t){
+ validateTemplate(s,t);s.templates??=[];s.templates=s.templates.filter(x=>x.id!==t.id).concat(t);
+}
+export function templateDraft(t,date=today()){
+ return {description:t.description,type:t.type,account:t.account,to:t.to||'',category:t.category||'',card:t.card||'',amount:t.amount,notes:t.notes||'',date};
+}
 export function settlePending(s,id,amount,date,account){const p=s.pending.find(x=>x.id===id);if(!p)throw Error('Retribución no encontrada');const left=p.amount-sum(p.payments,x=>x.amount);if(!Number.isSafeInteger(amount)||amount<=0||amount>left)throw Error('El importe supera la cantidad pendiente o no es válido');if(!validDate(date))throw Error('Fecha incorrecta');const pid=uid();if(account){const t={id:'pending-'+pid,description:p.description,type:'income',date,account,category:'Otros ingresos',amount,origin:'pending',originId:p.id};validateTx(s,t);s.transactions.push(t)}p.payments.push({id:pid,amount,date,account:account||''})}
 export function removePayment(s,pid,paymentId){let p=s.pending.find(x=>x.id===pid);if(p)p.payments=p.payments.filter(x=>x.id!==paymentId);s.transactions=s.transactions.filter(x=>x.id!=='pending-'+paymentId)}
 export function removeTx(s,id){const t=s.transactions.find(x=>x.id===id);if(t?.origin==='payroll'||t?.origin==='pending')throw Error('Modifica el registro desde Nóminas para mantener la coherencia.');if(t?.origin==='recurring'){const r=s.recurring.find(x=>x.id===t.originId);if(r)r.skipped=[...new Set([...(r.skipped||[]),t.date])]}s.transactions=s.transactions.filter(x=>x.id!==id)}
-export function references(s,id){return s.transactions.some(t=>t.account===id||t.to===id||t.card===id)||s.cards.some(c=>c.account===id)||s.goals.some(g=>g.account===id)||s.payrolls.some(p=>p.account===id)||s.recurring.some(r=>r.account===id||r.to===id)||s.pending.some(p=>p.payments.some(x=>x.account===id))}
+export function references(s,id){return s.transactions.some(t=>t.account===id||t.to===id||t.card===id)||s.cards.some(c=>c.account===id)||s.goals.some(g=>g.account===id)||s.payrolls.some(p=>p.account===id)||s.recurring.some(r=>r.account===id||r.to===id||r.card===id)||(s.templates||[]).some(t=>t.account===id||t.to===id||t.card===id)||s.pending.some(p=>p.payments.some(x=>x.account===id))}
 export function validateBackup(input){
  const s=structuredClone(input);const fail=()=>{throw Error('Copia de seguridad incompatible o con datos incoherentes.')};if(!s||s.schema!==1)fail();if(s.revision!==undefined&&(!Number.isSafeInteger(s.revision)||s.revision<0))fail();
- const arr=['accounts','cards','transactions','budgets','goals','payrolls','pending','recurring','categories','closed'];if(arr.some(k=>!Array.isArray(s[k]))||!s.settings||typeof s.settings!=='object')fail();
+ if(s.templates===undefined)s.templates=[];if(Array.isArray(s.recurring))s.recurring=s.recurring.map(r=>({...r,mode:r.mode??'manual',effectiveFrom:r.effectiveFrom||r.start}));
+ const arr=['accounts','cards','transactions','budgets','goals','payrolls','pending','recurring','templates','categories','closed'];if(arr.some(k=>!Array.isArray(s[k]))||!s.settings||typeof s.settings!=='object')fail();
  const unique=(list)=>list.every(x=>x&&typeof x.id==='string'&&x.id&&typeof x==='object')&&new Set(list.map(x=>x.id)).size===list.length;
- if(arr.slice(0,8).some(k=>!unique(s[k]))||!unique([...s.accounts,...s.cards])||s.categories.some(x=>typeof x!=='string'||!x.trim())||!s.categories.includes('Nómina')||!s.categories.includes('Otros ingresos'))fail();
+ if(arr.slice(0,9).some(k=>!unique(s[k]))||!unique([...s.accounts,...s.cards])||s.categories.some(x=>typeof x!=='string'||!x.trim())||!s.categories.includes('Nómina')||!s.categories.includes('Otros ingresos'))fail();
  const integer=(n)=>Number.isSafeInteger(n),positive=n=>integer(n)&&n>0, name=x=>typeof x==='string'&&x.trim().length>0;
  if(s.accounts.some(a=>!name(a.name)||!Object.hasOwn(types,a.type)||a.type==='credit'||!integer(a.opening)))fail();
  if(s.cards.some(c=>!name(c.name)||!['credit','debit'].includes(c.type)||!s.accounts.some(a=>a.id===c.account&&['bank','cash','savings'].includes(a.type))||(c.type==='credit'&&(!positive(c.limit)||!integer(c.debt)||c.debt<0))))fail();
@@ -108,8 +192,7 @@ export function validateBackup(input){
  for(const p of s.payrolls){const t=s.transactions.find(t=>t.id==='pay-'+p.id);if(p.account?(!t||t.amount!==payrollTotal(p).net||t.account!==p.account||t.date!==p.date||t.type!=='income'||t.origin!=='payroll'||t.originId!==p.id):!!t)fail()}
  if(s.pending.some(p=>!name(p.description)||!positive(p.amount)||!validDate(p.date)||!Array.isArray(p.payments)||!unique(p.payments)||p.payments.some(x=>!positive(x.amount)||!validDate(x.date)||(x.account&&!has(x.account)))||sum(p.payments,x=>x.amount)>p.amount))fail();
  for(const p of s.pending)for(const x of p.payments){const t=s.transactions.find(t=>t.id==='pending-'+x.id);if(x.account?(!t||t.amount!==x.amount||t.account!==x.account||t.date!==x.date||t.type!=='income'||t.origin!=='pending'||t.originId!==p.id):!!t)fail()}
- if(s.recurring.some(r=>!name(r.description)||!validDate(r.start)||(r.end&&(!validDate(r.end)||r.end<r.start))||!['monthly','annual'].includes(r.frequency)||typeof r.active!=='boolean'||(r.skipped&&!Array.isArray(r.skipped))))fail();
- try{s.recurring.forEach(r=>validateTx(s,{...r,date:r.start}))}catch{fail()}
+ try{s.recurring.forEach(r=>validateRule(s,r));s.templates.forEach(t=>validateTemplate(s,t))}catch{fail()}
  if(s.closed.some(m=>!validMonth(m))||!['light','dark','system'].includes(s.settings.theme))fail();
  if(s.settings.pin&&(!/^[a-f0-9]{32}$/.test(s.settings.pin.salt)||!/^[a-f0-9]{64}$/.test(s.settings.pin.hash)))fail();
  return s;
@@ -123,6 +206,8 @@ export function demo(){const s=empty(),m=monthNow(),prev=shiftMonth(m,-1),d=n=>m
  s.budgets=[{id:'b1',month:m,category:'Alimentación',amount:30000},{id:'b2',month:m,category:'Restaurantes',amount:15000},{id:'b3',month:m,category:'Transporte y vehículo',amount:15000}];
  s.goals=[{id:'g1',name:'Entrada de vivienda',target:4000000,account:'save',saved:0,monthly:130000,deadline:(+m.slice(0,4)+2)+'-06-30',color:palette[0]},{id:'g2',name:'Viaje de montaña',target:150000,account:'',saved:45000,monthly:10000,deadline:'',color:palette[1]}];
  s.payrolls=[{id:'p1',period:m,date:d(1),kind:'ordinaria',earnings:[{name:'Sueldo y complementos',amount:350000},{name:'Productividad',amount:25000}],deductions:[{name:'IRPF',amount:69000},{name:'Seguridad Social',amount:26000}],account:'',notes:'Nómina ilustrativa; el ingreso del ejemplo ya consta en movimientos.'}];
+ s.recurring=[{id:'r1',type:'transfer',description:'Aportación mensual a vivienda',account:'bank',to:'save',category:'',amount:130000,start:shiftMonth(m,1)+'-01',end:'',frequency:'monthly',active:true,mode:'manual',skipped:[]},{id:'r2',type:'expense',description:'Suscripción mensual',account:'bank',to:'',category:'Ocio y suscripciones',amount:1200,start:shiftMonth(m,1)+'-15',end:'',frequency:'monthly',active:true,mode:'auto',skipped:[]}];
+ s.templates=[{id:'tpl1',type:'expense',description:'Compra semanal',account:'bank',to:'',category:'Alimentación',amount:0,card:'debit',notes:''},{id:'tpl2',type:'transfer',description:'Aportación de ahorro',account:'bank',to:'save',category:'',amount:130000,card:'',notes:''}];
  s.pending=[{id:'pe1',description:'Juicios',date:d(5),amount:19000,payments:[],notes:'Ejemplo'}];
  return s;
 }

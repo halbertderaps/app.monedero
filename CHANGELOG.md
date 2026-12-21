@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 0.2.0 DEV
+- Recurrencias manuales o automáticas: ingresos, gastos, transferencias y ajustes compatibles; seis frecuencias, pausa, próxima fecha, revisión de coincidencias e historial.
+- Plantillas reutilizables con importe fijo o libre, creación desde movimientos y acceso rápido.
+- Recursos estáticos versionados y caché coherente por versión para corregir el error de funciones inexistentes tras actualizar.
+- Refinamiento de formularios, tarjetas, navegación, vistas móviles y modales.
+- Conservación de IndexedDB y migración compatible de reglas previas en modo manual.
+
 ## 0.1.2 DEV
 - Campos monetarios con teclado decimal, formato español, signo opcional y validación exacta en céntimos.
 - Separadores de miles y decimales coherentes en saldos, movimientos, nóminas y exportación CSV.

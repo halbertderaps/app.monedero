@@ -39,6 +39,9 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  for(const [page,text] of [['transactions','Historial de movimientos'],['accounts','Tarjeta crédito'],['budgets','Presupuestos de'],['goals','Entrada de vivienda'],['payroll','Historial de nóminas'],['analytics','Resumen mensual'],['settings','Copias de seguridad']]){
   await ui.handle('nav:'+page);assert.ok(app.innerHTML.includes(text),page);
  }
- await ui.handle('nav:payroll');await ui.handle('pay-tab:pending');assert.match(app.innerHTML,/Juicios/);await ui.handle('pay-tab:year');assert.match(app.innerHTML,/Desglose de conceptos/);
+ await ui.handle('move-tab:recurring');assert.match(app.innerHTML,/Movimientos programados/);assert.match(app.innerHTML,/Aportación mensual a vivienda/);
+ await ui.handle('move-tab:templates');assert.match(app.innerHTML,/Plantillas de movimientos/);assert.match(app.innerHTML,/Compra semanal/);
+ await ui.handle('move-tab:history');assert.match(app.innerHTML,/Historial de movimientos/);assert.match(app.innerHTML,/mobile-transactions/);
+ await ui.handle('nav:payroll');assert.match(app.innerHTML,/mobile-payroll/);await ui.handle('pay-tab:pending');assert.match(app.innerHTML,/Juicios/);await ui.handle('pay-tab:year');assert.match(app.innerHTML,/Desglose de conceptos/);
  await ui.handle('demo-exit');assert.match(app.innerHTML,/Empieza por tus cuentas/);
 });

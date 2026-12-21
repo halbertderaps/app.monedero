@@ -102,3 +102,99 @@ input,select,textarea{border-radius:10px;min-height:44px}
 @media(max-width:850px){.app-header{padding:18px 19px;margin-bottom:18px}.app-header .desktop-theme{display:none!important}.mobile-header-actions .local-pill{margin:0}.app-header .mobile-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.app-header .mobile-top .brand{gap:8px}.app-header .topbar{align-items:flex-start}}
 @media(max-width:570px){.app-header{padding:17px 15px 15px;border-radius:18px;margin-bottom:15px}.app-header .mobile-top{margin-bottom:13px}.app-header .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.app-header .topbar>div:first-child{flex:1 1 155px;min-width:0}.app-header .topbar h1{font-size:25px;margin-bottom:3px}.app-header .topbar .sub{font-size:11.5px;line-height:1.5}.app-header .top-actions{gap:5px;justify-content:flex-start}.app-header .top-actions>.primary,.app-header .top-actions>.iconbtn{display:none!important}.app-header .top-actions:not(:has(.month-control)){display:none}.app-header .month-control{padding:3px 4px;gap:2px}.app-header .month-control strong{font-size:11px;min-width:85px}.app-header .theme-button{height:37px;width:37px;min-height:37px}.money-field .money-input,.salary-row .money-input{font-size:16px}.form-grid>.field:has(.money-sign:not([hidden])){grid-column:1/-1}.salary-row{grid-template-columns:minmax(0,1fr) minmax(103px,.95fr) 34px;gap:6px}.money-field .money-input{padding-left:9px}.salary-row .money-field{padding-right:5px}}
 @media(prefers-reduced-motion:reduce){.shader-header::before{animation:none!important;transform:none}}
+
+/* v0.2.0 — polished finance controls, recurring dashboard and touch-first forms */
+:root{--surface:#e9ecf1;--shadow:0 6px 20px #18212c09;--focus:#8698b0}
+[data-theme=dark]{--surface:#27303a;--shadow:0 6px 22px #00000017;--focus:#a1b4cf}
+.app-header{border-radius:20px;box-shadow:0 8px 26px #14182123}
+.app-header .header-version{display:none}
+.quick-finance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:0 0 18px}
+.quick-card{border:1px solid var(--line);border-radius:15px;display:flex;align-items:center;gap:12px;background:var(--paper);color:var(--ink);padding:13px 15px;min-width:0;text-align:left;box-shadow:var(--shadow);transition:background .15s,transform .15s}
+.quick-card:active{transform:scale(.985)}
+.quick-card:hover{background:var(--surface)}
+.quick-icon{flex:none;width:38px;height:38px;border-radius:11px;background:var(--surface);color:var(--accent);display:grid;place-items:center}
+.quick-text{flex:1;min-width:0}
+.quick-text strong{display:block;font-size:13px;font-weight:720;letter-spacing:-.02em}
+.quick-text small{display:block;color:var(--muted);font-size:11px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick-card>.ico{width:15px;color:var(--muted)}
+.seg-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);max-width:640px}
+.seg-tab{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font-size:13px;font-weight:650;padding:11px 8px;min-height:44px;white-space:nowrap}
+.seg-tab .ico{width:17px;height:17px}
+.seg-tab.active{background:var(--paper);border-color:var(--line);color:var(--ink);box-shadow:0 2px 6px #0000000c}
+.schedule-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.section-actions{margin-top:24px;margin-bottom:14px}
+.section-actions h2{font-size:19px;letter-spacing:-.032em}
+.schedule-card,.template-card,.mobile-pay-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px;min-width:0}
+.schedule-head{display:flex;align-items:center;gap:10px;min-width:0}
+.schedule-head .list-main strong{font-size:14px;font-weight:720}
+.schedule-head>.tag{flex:none;font-size:10px;align-self:flex-start}
+.schedule-on{color:var(--positive);background:var(--accent-soft)}
+.schedule-balance{font-size:clamp(23px,3vw,30px);font-weight:760;letter-spacing:-.045em;line-height:1.15;margin:23px 0 11px;overflow-wrap:anywhere}
+.schedule-route{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin-bottom:13px;line-height:1.5}
+.schedule-route .ico{width:17px;height:17px;flex:none}
+.schedule-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.schedule-details small{color:var(--muted);font-size:11px;display:block;margin-bottom:5px}
+.schedule-details strong{display:block;font-size:14px;font-weight:680;overflow-wrap:anywhere}
+.schedule-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;padding-top:13px}
+.schedule-actions>.button:first-child:not(.iconbtn){margin-right:auto}
+.due-summary{border-radius:10px;padding:8px 10px;margin-top:11px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;color:var(--muted)}
+.schedule-card>.noted{margin:11px 0 0}
+.template-category{margin-bottom:6px}
+.template-card .schedule-actions{border-top:1px solid var(--line);margin-top:12px}
+.automation-note{display:flex;gap:12px;align-items:flex-start;color:var(--muted);padding:15px 16px;margin-top:19px;background:var(--paper);border:1px solid var(--line);border-radius:14px;font-size:12px}
+.automation-note>.ico{flex:none;color:var(--accent);width:20px;height:20px;margin-top:2px}
+.automation-note strong{color:var(--ink);font-size:13px}
+.automation-note p{margin:4px 0 0;line-height:1.55}
+.form-template{display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:13px}
+.form-template .field{flex:1;min-width:0}
+.form-template-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;color:var(--accent)}
+.form-rule-box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px}
+.form-rule-box h3{margin:0 0 14px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:720}
+.form-rule-box .form-hint{margin:12px 0 0}
+.save-template{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px;color:var(--ink);font-size:13px;min-height:44px}
+.save-template input[type=checkbox]{width:19px;height:19px;min-height:19px;flex:none;margin:0}
+.review-summary{padding:14px 15px;margin-bottom:10px;background:var(--surface);border-radius:12px}
+.review-summary>strong{font-size:18px;font-weight:750}
+.review-summary>p{margin:6px 0 0}
+.due-list{display:flex;flex-direction:column;max-height:420px;overflow:auto}
+.due-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:11px 0}
+.due-row:last-child{border-bottom:0}
+.due-row .list-main strong{font-size:13px}
+.mobile-transactions,.mobile-payroll{display:none}
+.metric .metric-label{min-height:34px}
+.metric .big{font-size:clamp(21px,2.4vw,27px);line-height:1.17}
+.metric,.panel,.account-card,.goal-card{border-radius:18px}
+.account-card{padding:20px}
+.account-card .amount{font-weight:760;letter-spacing:-.05em;margin:23px 0 10px;line-height:1.2}
+.account-card .bottom{gap:10px;padding-top:14px}
+.bank-card{min-height:215px}
+.section-title,.panel-head h2{font-weight:740}
+.panel-head .button.primary{box-shadow:0 3px 8px #00000010}
+.panel-head p,.sub{line-height:1.55}
+.field{gap:7px}
+.field label,.field>span{font-size:12px;font-weight:700;color:var(--muted)}
+.form-grid{gap:17px 14px}
+input,select,textarea,.money-field{min-height:47px;border-radius:11px;background:var(--paper);border-color:var(--line)}
+input:focus,select:focus,textarea:focus{border-color:var(--focus)}
+input:not([type=checkbox],[type=color],[type=file]),select,textarea{font-size:15px}
+input[type=color]{height:47px;padding:5px}
+input[type=file]{padding:9px;font-size:12px}
+input[type=file]::file-selector-button{border:0;border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-weight:650;padding:8px 10px;margin-right:8px}
+.money-field .money-input{font-size:16px;min-height:45px}
+.money-field .money-input:focus{border:0}
+.form-hint{line-height:1.6;font-size:12px;color:var(--muted)}
+dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,calc(100% - 24px));max-height:calc(var(--usable-height,100dvh) - 25px);border-radius:22px;box-shadow:0 25px 100px #10141d66}
+.modal-head{flex:none;position:relative;padding:20px 24px}
+.modal-body{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;padding:20px 24px 24px}
+.modal-body .form-footer{position:sticky;bottom:-24px;z-index:2;background:var(--paper);padding:14px 0 20px;margin:20px 0 -24px;border-top:1px solid var(--line)}
+.form-footer .button{min-height:44px}
+.form-error{font-size:13px;line-height:1.55}
+.settings-layout .setting-row{gap:12px}
+.setting-row>div{min-width:0}
+.sidebar{overflow:auto;scrollbar-width:thin}
+@media(min-width:851px){.app-header .header-version{display:none}}
+@media(max-width:850px){.desktop-transactions,.desktop-payroll{display:none}.mobile-transactions,.mobile-payroll{display:flex;flex-direction:column;gap:10px}.mobile-tx{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:13px 12px}.mobile-tx-main,.mobile-tx-foot{display:flex;align-items:center;gap:10px}.mobile-tx-main{margin-bottom:9px}.mobile-tx-main .list-icon{width:36px;height:36px;flex:none}.mobile-tx-amount{font-size:15px;font-weight:730;letter-spacing:-.025em;white-space:nowrap}.mobile-tx-foot{border-top:1px solid var(--line);padding-top:8px}.mobile-tx-foot .actions{gap:4px;flex:none}.mobile-tx-foot .button.iconbtn{height:35px;width:35px;min-height:35px}.mobile-tx-foot small{font-size:11px;overflow-wrap:anywhere}.mobile-pay-card{padding:15px}.mobile-pay-card .schedule-details{margin-top:13px}.mobile-pay-card .schedule-actions>.tag{margin-right:auto}.mobile-pay-card .list-value{white-space:normal}.section-actions h2{font-size:18px}}
+@media(max-width:570px){.main{padding-left:12px;padding-right:12px}.app-header{border-radius:18px}.quick-finance{gap:8px;margin-bottom:14px}.quick-card{padding:10px 9px;gap:8px;border-radius:13px}.quick-icon{width:31px;height:31px;border-radius:9px}.quick-icon .ico{width:17px;height:17px}.quick-text strong{font-size:12px}.quick-text small{font-size:10px}.quick-card>.ico{width:13px}.seg-tabs{padding:3px;gap:3px;margin-bottom:15px;border-radius:12px}.seg-tab{padding:8px 4px;min-height:41px;font-size:12px;gap:4px}.seg-tab .ico{width:15px;height:15px}.schedule-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.schedule-metrics .metric{padding:10px 8px}.schedule-metrics .metric-label{font-size:10px;gap:3px;min-height:28px;align-items:center}.schedule-metrics .metric-label .bubble{width:23px;height:23px}.schedule-metrics .bubble .ico{width:14px;height:14px}.schedule-metrics .metric .big{font-size:25px;margin:8px 0 3px}.schedule-metrics .metric small{font-size:9px;line-height:1.25}.section-actions .button{padding:10px 11px;white-space:nowrap}.schedule-card,.template-card{padding:15px;border-radius:16px}.schedule-balance{font-size:27px;margin:18px 0 9px}.schedule-head .list-icon{width:39px;height:39px}.schedule-actions .button{min-height:38px}.template-card .schedule-actions>.primary{flex:1;justify-content:center}.metric .big{font-size:22px;letter-spacing:-.04em}.metric .metric-label{min-height:31px}.metric .metric-label span:first-child{line-height:1.4}.account-card .amount{font-size:30px}.account-card .head h3{font-size:16px}.account-card .bottom .button{min-height:39px}.panel,.account-card,.goal-card{padding:16px}.field label{font-size:12px}.form-grid{gap:14px 11px}.form-grid>.field:has(input[name="description"],input[name="name"],input[name="institution"],input[name="opening"],textarea){grid-column:1/-1}.form-grid input,.form-grid select,.form-grid textarea,.salary-row input,.filters input,.filters select,.lock-card input{font-size:16px!important}.money-field{min-height:49px}.money-field .money-input{font-size:16px!important;min-height:47px}.form-template{padding:10px;gap:6px}.form-template-icon{width:30px}.form-rule-box{padding:13px}.modal-head{padding:17px 16px}.modal-head h2{font-size:19px;line-height:1.2}.modal-body{padding:17px 15px 20px}.modal-body .form-footer{bottom:-20px;margin-bottom:-20px;padding:13px 0 15px}.form-footer .button{flex:1;min-height:46px}.form-footer .primary{flex:1.65}dialog[open]{width:calc(100% - 20px);max-height:calc(var(--usable-height,100dvh) - 16px);border-radius:20px}.due-row{flex-wrap:wrap}.due-row .actions{margin-left:auto}.mobile-tx-amount{font-size:14px}.mobile-tx-main .list-main strong{font-size:13px}.quick-text small{line-height:1.2}}
+@media(max-width:350px){.quick-card>.ico{display:none}.quick-text strong{font-size:11px}.quick-icon{width:28px;height:28px}.seg-tab{font-size:11px}.seg-tab .ico{display:none}.metric .big{font-size:20px}.schedule-metrics .metric-label .bubble{display:none}}
+
+.drawer-inner{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}

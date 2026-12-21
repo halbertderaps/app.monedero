@@ -1,4 +1,4 @@
-# MONEDERO — v0.1.2 DEV
+# MONEDERO — v0.2.0 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, librerías externas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.1.2 DEV"
+git commit -m "MONEDERO v0.2.0 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -34,7 +34,7 @@ Puedes crear una rama dev después del primer commit. Las pruebas CI se ejecutan
 ## Módulos
 
 - Inicio: activos, deudas, patrimonio neto, ingresos, gastos, ahorro, tasa de ahorro, comparativas mensuales, gráficos, últimos movimientos, objetivos, pendientes.
-- Movimientos: ingresos, gastos, transferencias, ajustes de valoración con signo, editar/eliminar, filtros, búsqueda y CSV; reglas mensuales/anuales que se aplican manualmente hasta hoy sin duplicar registros, incluidas fechas de fin de mes.
+- Movimientos: ingresos, gastos, transferencias, ajustes de valoración con signo, editar/eliminar, filtros, búsqueda y CSV; reglas recurrentes manuales o automáticas, con control de duplicados, historial y seis frecuencias; plantillas reutilizables con importe fijo o libre.
 - Cuentas: múltiples bancos, efectivo, depósitos, inversiones y deudas, saldos iniciales, ajustes de saldo.
 - Tarjetas: múltiples tarjetas de débito/crédito, últimos 4 dígitos opcionales (no almacenar PAN/CVV), vinculación a cuenta, límite, deuda inicial, crédito dispuesto/disponible y liquidación parcial/total.
 - Presupuestos: por categoría y mes; copiar los del mes anterior.
@@ -67,7 +67,7 @@ IndexedDB almacena localmente el estado y los PDF. Los recursos de la app se alm
 
 Exporta una copia periódica y antes de actualizar/cambiar de dispositivo. El navegador puede eliminar datos por limpieza, modo privado, reinstalación o falta de espacio. La restauración reemplaza todos los datos actuales y desactiva el PIN importado. Un guardado desde una pestaña desactualizada se rechaza para evitar que sobrescriba cambios hechos en otra pestaña.
 
-La primera versión no importa extractos bancarios, no conecta con bancos, no procesa OCR de nóminas, no calcula intereses de financiación o cuotas de tarjetas automáticamente y no ejecuta transacciones reales. Los PDF y apuntes son manuales. Las recurrencias se aplican con un botón, nunca se ejecutan en segundo plano.
+La primera versión no importa extractos bancarios, no conecta con bancos, no procesa OCR de nóminas, no calcula intereses de financiación o cuotas de tarjetas automáticamente y no ejecuta transacciones reales. Los PDF se incorporan manualmente. Las recurrencias automáticas registran apuntes locales al abrir o recuperar la aplicación desbloqueada; no pueden ejecutarse si está cerrada ni ordenar operaciones bancarias. Las reglas anteriores a esta versión conservan el modo manual. Las coincidencias de fecha, tipo, cuentas e importe necesitan revisión para evitar dobles registros. El service worker utiliza recursos versionados para impedir mezclas de versiones. No borres los datos del sitio para actualizar: perderías los registros locales.
 
 ## Pruebas
 
@@ -78,7 +78,7 @@ node --check db.mjs
 node --test tests/*.test.mjs
 ```
 
-12 pruebas automatizadas: 11 de lógica financiera, validación de datos y casos contables y 1 de generación de las ocho pantallas y las pestañas de nóminas. Las pruebas de navegador real (gestos, formularios, instalación, persistencia offline y compatibilidad móvil/WebKit) están pendientes de validación porque el navegador de ejecución no pudo abrir el servidor local.
+27 pruebas automatizadas de lógica financiera, formatos, recurrencias, plantillas, coherencia de caché y generación de pantallas. Las pruebas de navegador real (gestos, formularios, instalación, persistencia offline y compatibilidad móvil/WebKit) están pendientes de validación porque el navegador de ejecución no pudo abrir el servidor local.
 
 ### Guion recomendado de validación DEV
 
@@ -88,7 +88,7 @@ node --test tests/*.test.mjs
 4. Transferir 200 € al fondo: banco 720 €, fondo 200 €, patrimonio 920 €.
 5. Crear nómina bruta 1.200 €, deducciones 150 €, vincular banco: saldo 1.770 €, ingreso 1.050 €. Editarla y comprobar que el movimiento único se actualice.
 6. Crear presupuesto, objetivo, retribución pendiente de 100 €, cobrar 50 € y anularlo; verificar importes.
-7. Crear recurrente, aplicar dos veces, verificar que no duplica.
+7. Crear una transferencia automática vencida, comprobar ambos saldos y que la segunda apertura no la duplica. Probar coincidencias, pausa, saltar fecha y una regla al final de mes. Crear una plantilla con importe libre; comprobar que solo registra tras confirmar.
 8. Exportar JSON, recargar, comprobar persistencia; realizar una exportación con PDF y restaurar la copia en otro perfil de prueba.
 9. Cargar online, desconectar, recargar, editar y reconectar; comprobar el almacenamiento local.
 10. Instalar en iPhone/iPad y escritorio; verificar que la navegación y formularios son cómodos.
