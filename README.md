@@ -1,1 +1,94 @@
-# app.monedero
+# MONEDERO — v0.1.0 DEV
+
+Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, librerías externas ni costes de infraestructura propios. Diseño responsive; paleta verde y dorada, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## Arranque rápido
+
+No se requiere npm ni compilación. Desde la carpeta donde están `index.html` y `app.mjs`:
+
+```bash
+python3 -m http.server 8080
+```
+
+Abre http://localhost:8080 en el navegador. En Windows, si Python está instalado como `py`, usa `py -m http.server 8080`. No abras `index.html` directamente con doble clic: los módulos ES, IndexedDB y el service worker necesitan un origen HTTP/HTTPS. El modo offline requiere una primera carga correcta desde HTTPS o localhost.
+
+## Publicación en GitHub
+
+1. Crea el repositorio `app.monedero`, vacío (sin README generado desde GitHub).
+2. Descomprime este ZIP. Desde la carpeta descomprimida, en Cloud Shell u otro terminal con Git:
+
+```bash
+git init -b main
+git add .
+git commit -m "MONEDERO v0.1.0 DEV"
+git remote add origin https://github.com/TU_USUARIO/app.monedero.git
+git push -u origin main
+```
+
+Reemplaza TU_USUARIO con tu usuario GitHub. Si ya hay commits en el servidor, clona primero el repositorio y copia dentro los archivos (no hagas force push).
+3. En GitHub Settings → Pages, selecciona Deploy from a branch, main y / (root). GitHub Pages depende del plan y la visibilidad del repositorio; en una cuenta gratuita puede ser necesario que el repositorio de código sea público. **Nunca subas copias de seguridad JSON, PDF de nóminas ni registros personales al repositorio, incluso si es privado.** Los datos de usuario no forman parte del código ni se envían a GitHub.
+4. Abre la URL que GitHub indique en Pages. En iPhone, Safari → Compartir → Añadir a pantalla de inicio. En Chrome/Edge, usa Instalar aplicación.
+
+Puedes crear una rama dev después del primer commit. Las pruebas CI se ejecutan en main y dev. Para probar dev, usa servidor local o un alojamiento separado; al cambiar de URL/origen, las bases IndexedDB son independientes.
+
+## Módulos
+
+- Inicio: activos, deudas, patrimonio neto, ingresos, gastos, ahorro, tasa de ahorro, comparativas mensuales, gráficos, últimos movimientos, objetivos, pendientes.
+- Movimientos: ingresos, gastos, transferencias, ajustes de valoración con signo, editar/eliminar, filtros, búsqueda y CSV; reglas mensuales/anuales que se aplican manualmente hasta hoy sin duplicar registros, incluidas fechas de fin de mes.
+- Cuentas: múltiples bancos, efectivo, depósitos, inversiones y deudas, saldos iniciales, ajustes de saldo.
+- Tarjetas: múltiples tarjetas de débito/crédito, últimos 4 dígitos opcionales (no almacenar PAN/CVV), vinculación a cuenta, límite, deuda inicial, crédito dispuesto/disponible y liquidación parcial/total.
+- Presupuestos: por categoría y mes; copiar los del mes anterior.
+- Objetivos: ahorro manual o vinculado a cuenta, aportación prevista, fecha objetivo y previsión simplificada.
+- Nóminas: periodos, clases de paga, devengos y deducciones personalizables, bruto/neto/IRPF, comparativa mensual e interanual, archivo PDF local opcional hasta 10 MB por nómina. Ingreso de nómina opcional vinculado, actualizado al editar y eliminado al borrar. No vincular si ya se registró manualmente.
+- Retribuciones pendientes: importe previsto, cobros parciales, anulación de cobros, creación opcional de ingreso. Si un cobro está dentro de una nómina ya registrada, marcarlo sin vincular cuenta.
+- Estadísticas: saldos mensuales históricos, gastos por categoría y cierre de revisión (no bloquea ediciones).
+- Configuración: categorías, tema claro/oscuro/sistema, ocultar importes, PIN de interfaz, copias JSON, restauración validada, CSV, demo y borrado con confirmación.
+
+## Convenciones financieras
+
+Todos los cálculos monetarios utilizan céntimos enteros. Los balances se reconstruyen a partir del saldo inicial y los movimientos. El saldo inicial se entiende como anterior a **todos** los movimientos importados/registrados; introduce un saldo de partida y no introduzcas además movimientos ya reflejados en él.
+
+- Ingreso: aumenta saldo y ahorro.
+- Gasto: disminuye saldo y ahorro.
+- Transferencia: disminuye el origen y aumenta el destino; no cambia patrimonio ni ahorro.
+- Ajuste: diferencia positiva o negativa de valor; modifica patrimonio, pero no ahorro. Introduce revalorizaciones manuales de fondos u otros activos, no cotizaciones automáticas.
+- Débito: el gasto se descuenta de la cuenta vinculada.
+- Crédito: la compra aumenta deuda y cuenta como gasto; pagar el recibo es una transferencia a la cuenta de crédito. No registrar el recibo como otro gasto. El límite no es dinero propio.
+- Préstamos: registrar saldo inicial negativo (el formulario de deuda admite importe adeudado positivo); amortización de principal como transferencia hacia la deuda, intereses como gasto separado.
+- Ahorro = ingresos − gastos. Tasa de ahorro = ahorro / ingresos; sin ingresos, no se calcula. El patrimonio incluye activos menos deudas; no equivale al ahorro del mes.
+- Los objetivos manuales son anotaciones; no añaden activos. Una cuenta puede servir como referencia, pero evita atribuir su saldo completo a varios objetivos si quieres un reparto real.
+- Las previsiones de objetivos usan aportaciones constantes sin rendimiento, inflación ni fiscalidad.
+- Las nóminas con cuenta vinculada registran solo el neto; la deducción del IRPF no se vuelve a contar como gasto.
+- Las retenciones identificadas como IRPF se suman por nombre de concepto; no es una auditoría fiscal ni deducción automática.
+
+## Privacidad, uso y limitaciones
+
+IndexedDB almacena localmente el estado y los PDF. Los recursos de la app se almacenan en caché con un service worker. La aplicación no incorpora API bancaria, telemetría ni sincronización. No hay cifrado de datos en disco: el PIN (hash con PBKDF2 y sal) es solo un bloqueo de pantalla, no una caja fuerte. El bloqueo se aplica al arrancar y se puede activar manualmente; utiliza el bloqueo/cifrado nativo del dispositivo. No existe recuperación por correo. Las copias se exportan sin PIN para facilitar la restauración y no están cifradas. Guárdalas en lugar seguro.
+
+Exporta una copia periódica y antes de actualizar/cambiar de dispositivo. El navegador puede eliminar datos por limpieza, modo privado, reinstalación o falta de espacio. La restauración reemplaza todos los datos actuales y desactiva el PIN importado. Un guardado desde una pestaña desactualizada se rechaza para evitar que sobrescriba cambios hechos en otra pestaña.
+
+La primera versión no importa extractos bancarios, no conecta con bancos, no procesa OCR de nóminas, no calcula intereses de financiación o cuotas de tarjetas automáticamente y no ejecuta transacciones reales. Los PDF y apuntes son manuales. Las recurrencias se aplican con un botón, nunca se ejecutan en segundo plano.
+
+## Pruebas
+
+```bash
+node --check app.mjs
+node --check core.mjs
+node --check db.mjs
+node --test tests/*.test.mjs
+```
+
+12 pruebas automatizadas: 11 de lógica financiera, validación de datos y casos contables y 1 de generación de las ocho pantallas y las pestañas de nóminas. Las pruebas de navegador real (gestos, formularios, instalación, persistencia offline y compatibilidad móvil/WebKit) están pendientes de validación porque el navegador de ejecución no pudo abrir el servidor local.
+
+### Guion recomendado de validación DEV
+
+1. Abrir la demo y recorrer ocho módulos en PC y móvil.
+2. En datos reales, crear una cuenta de prueba con 1.000 €, una segunda con 0 €, una tarjeta débito y una crédito con límite 500 €.
+3. Registrar gasto de crédito de 80 €: patrimonio 920 €, deuda 80 €, cuenta bancaria 1.000 €. Liquidar 80 €: banco 920 €, deuda 0 €, gasto del mes 80 €.
+4. Transferir 200 € al fondo: banco 720 €, fondo 200 €, patrimonio 920 €.
+5. Crear nómina bruta 1.200 €, deducciones 150 €, vincular banco: saldo 1.770 €, ingreso 1.050 €. Editarla y comprobar que el movimiento único se actualice.
+6. Crear presupuesto, objetivo, retribución pendiente de 100 €, cobrar 50 € y anularlo; verificar importes.
+7. Crear recurrente, aplicar dos veces, verificar que no duplica.
+8. Exportar JSON, recargar, comprobar persistencia; realizar una exportación con PDF y restaurar la copia en otro perfil de prueba.
+9. Cargar online, desconectar, recargar, editar y reconectar; comprobar el almacenamiento local.
+10. Instalar en iPhone/iPad y escritorio; verificar que la navegación y formularios son cómodos.
