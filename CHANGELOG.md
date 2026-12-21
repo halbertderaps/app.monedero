@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 0.1.2 DEV
+- Campos monetarios con teclado decimal, formato español, signo opcional y validación exacta en céntimos.
+- Separadores de miles y decimales coherentes en saldos, movimientos, nóminas y exportación CSV.
+- Cabecera de grafito con animación tipo shader mediante CSS, y botón sol/luna persistente para cambiar de tema. Respeta las preferencias de movimiento reducido.
+- Base de datos local sin migración; conserva registros y cálculos previos.
+
 ## 0.1.1 DEV
 - Rediseño monocromático en grafito y gris acero: temas oscuro/claro, tarjetas, navegación, cabecera e icono.
 - Bloqueo de ampliación por doble toque, pinza y gesto de trackpad dentro de los límites del navegador. Se conserva desplazamiento y tamaño de los campos móviles.

@@ -1,10 +1,43 @@
-export const VERSION='0.1.1 DEV';
+export const VERSION='0.1.2 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 export const monthNow=()=>today().slice(0,7);
-export const cents=v=>{if(typeof v==='string'&&!v.trim())return 0; const n=Number(String(v).replace(',','.'));if(!Number.isFinite(n)||Math.abs(n)>1e11)throw Error('Importe no válido');return Math.round((n+Math.sign(n)*Number.EPSILON)*100)};
-export const euros=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format((n||0)/100);
+// Spanish money input: exact cents, never floating-point rounding or silent truncation.
+export function cents(v){
+ if(typeof v!=='string'&&typeof v!=='number')throw Error('Importe no válido.');
+ let raw=String(v).trim();
+ if(!raw)return 0;
+ raw=raw.replace(/\u00a0|\u202f/g,' ').replace(/^€\s*|\s*€$/,'').trim().replace(/^−/,'-');
+ let sign=1;
+ if(/^[+-]/.test(raw)){sign=raw[0]==='-'?-1:1;raw=raw.slice(1).trim()}
+ let whole,decimal='';
+ // Standard Spanish grouping, or plain digits with comma decimals.
+ if(/^(?:\d+|[1-9]\d{0,2}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(raw)){
+  [whole,decimal='']=raw.split(',');whole=whole.replace(/\./g,'');
+ }else if(/^\d*\.\d{1,2}$/.test(raw)){
+  [whole,decimal]=raw.split('.');whole=whole||'0';
+ }else if(/^,\d{1,2}$/.test(raw)){
+  whole='0';decimal=raw.slice(1);
+ }else if(/^[1-9]\d{0,2}(?:,\d{3})+\.\d{1,2}$/.test(raw)){
+  // Unambiguous international decimal format (both separators required).
+  [whole,decimal]=raw.split('.');whole=whole.replace(/,/g,'');
+ }else if(/^[1-9]\d{0,2}(?: \d{3})+(?:[,.]\d{1,2})?$/.test(raw)){
+  [whole,decimal='']=raw.split(/[,.]/);whole=whole.replace(/ /g,'');
+ }else throw Error('Importe no válido. Usa 1.234,56 o 1234,56 (máximo dos decimales).');
+ const units=Number(whole),fraction=Number(decimal.padEnd(2,'0')),result=units*100+fraction;
+ if(!Number.isSafeInteger(result)||result>10000000000000)throw Error('El importe supera el límite admitido.');
+ return result===0?0:sign*result;
+}
+export function moneyText(n,group=true){
+ const value=n??0;
+ if(!Number.isSafeInteger(value))throw Error('Importe en céntimos no válido.');
+ const abs=Math.abs(value);
+ let units=String(Math.floor(abs/100));
+ if(group)units=units.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+ return (value<0?'-':'')+units+','+String(abs%100).padStart(2,'0');
+}
+export const euros=n=>moneyText(n??0)+'\u00a0€';
 export const sum=(arr,fn=x=>x)=>arr.reduce((a,x)=>a+fn(x),0);
 export const lastDay=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate();
 export const monthEnd=m=>m+'-'+String(lastDay(m)).padStart(2,'0');

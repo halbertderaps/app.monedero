@@ -24,6 +24,17 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  for(let i=0;i<2;i++){handlers.touchstart[0](event({touches:[touch]}));handlers.touchend[0](event({touches:[],changedTouches:[touch],target:{closest:()=>({})}}))}
  assert.equal(cancelled,4);
  await ui.handle('demo-start');
+ assert.match(app.innerHTML,/shader-header/);assert.match(app.innerHTML,/Activar modo claro/);
+ await ui.handle('toggle-theme');assert.equal(document.documentElement.dataset.theme,'light');assert.match(app.innerHTML,/Activar modo oscuro/);
+ await ui.handle('toggle-theme');assert.equal(document.documentElement.dataset.theme,'dark');
+ const field=ui.moneyControl('opening',130050,'required');assert.match(field,/type="text" inputmode="decimal"/);assert.match(field,/1\.300,50/);assert.match(field,/data-money-sign/);
+ const el={value:'1.234,56',dataset:{min:'0.01',max:'2000'},required:true,disabled:false,setCustomValidity(v){this.error=v},setAttribute(n,v){this[n]=v}};
+ assert.equal(ui.validateMoneyField(el,true),true);assert.equal(el.value,'1.234,56');
+ el.value='1,234';assert.equal(ui.validateMoneyField(el,true),false);assert.match(el.error,/no válido/);
+ el.value='-5,00';assert.equal(ui.validateMoneyField(el),false);assert.match(el.error,/mínimo/);
+ el.value='2.001,00';assert.equal(ui.validateMoneyField(el),false);assert.match(el.error,/máximo/);
+ el.value='1234.56';assert.equal(ui.validateMoneyField(el,true),true);assert.equal(el.value,'1.234,56');
+ const positive=ui.moneyControl('amount',100,'required min="0.01"');assert.match(positive,/data-money-sign[^>]*hidden/);
  assert.match(app.innerHTML,/Patrimonio neto/);assert.match(app.innerHTML,/Modo demostración/);
  for(const [page,text] of [['transactions','Historial de movimientos'],['accounts','Tarjeta crédito'],['budgets','Presupuestos de'],['goals','Entrada de vivienda'],['payroll','Historial de nóminas'],['analytics','Resumen mensual'],['settings','Copias de seguridad']]){
   await ui.handle('nav:'+page);assert.ok(app.innerHTML.includes(text),page);

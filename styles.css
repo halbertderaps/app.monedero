@@ -63,3 +63,42 @@ dialog{border-radius:19px}
 input,select,textarea{border-radius:10px;min-height:44px}
 @media(max-width:850px){.main{padding-top:20px}.mobile-top .brand strong{font-size:13px}.mobile-nav{padding-top:8px;box-shadow:0 -4px 20px #0000001c}.mobile-nav button{min-height:47px}}
 @media(max-width:570px){.main{padding-left:13px;padding-right:13px}.hero{min-height:205px;border-radius:17px}.hero:after{background-position:66% center;opacity:.72}.hero:before{background:linear-gradient(90deg,#1b2028fa 0%,#20252dee 39%,#20252d55 100%)}.hero .balance{font-size:35px}.hero .split{gap:20px}.hero .split b{font-size:15px}.hero .overline{font-size:12px}.metric .big{font-size:22px}.metric{padding:13px}.topbar h1{font-size:26px}.panel{padding:16px}.form-grid input,.form-grid select,.form-grid textarea,.salary-row input,.filters input,.filters select,.lock-card input{font-size:16px}.field label{font-size:12px}.modal-body{padding:19px 16px}.button,.nav-button{min-height:44px}.button.small,.iconbtn{min-height:35px}.list-row{gap:10px}}
+
+/* v0.1.2 — Graphite animated masthead and localized money fields */
+.app-header{position:relative;isolation:isolate;overflow:hidden;padding:24px 25px;margin-bottom:23px;border:1px solid #ffffff16;border-radius:20px;background:#1a1e26;color:#f5f7fb;box-shadow:0 10px 24px #10141d20}
+.shader-header::before,.shader-header::after{content:"";position:absolute;inset:-55%;pointer-events:none;z-index:-1}
+.shader-header::before{background:radial-gradient(ellipse at 30% 47%,#53617666 0%,transparent 38%),radial-gradient(ellipse at 70% 50%,#b0bece2b 0%,transparent 36%),radial-gradient(ellipse at 52% 78%,#6372867a 0%,transparent 38%),linear-gradient(124deg,#131820 22%,#303845 54%,#151921 84%);animation:graphite-flow 19s ease-in-out infinite alternate;transform:translate3d(-4%,-3%,0) rotate(-8deg)}
+.shader-header::after{inset:0;background:linear-gradient(100deg,#191d26e8 0%,#1d222b98 50%,#22283368 100%),repeating-linear-gradient(117deg,transparent 0,transparent 24px,#dbe4f407 25px,transparent 26px);z-index:-1;opacity:.86}
+@keyframes graphite-flow{0%{transform:translate3d(-7%,-3%,0) rotate(-8deg) scale(1.02)}50%{transform:translate3d(4%,2%,0) rotate(-1deg) scale(1.08)}100%{transform:translate3d(8%,-3%,0) rotate(7deg) scale(1.02)}}
+.app-header .topbar{margin:0;gap:14px;position:relative;align-items:center}
+.app-header .topbar h1{color:#f5f7fb;font-size:clamp(23px,3vw,32px);font-weight:750;margin:0 0 6px}
+.app-header .topbar .sub{color:#c1c9d6;line-height:1.45}
+.app-header .top-actions{justify-content:flex-end;flex-wrap:wrap}
+.app-header .button,.app-header .month-control{border-color:#ffffff20;background:#ffffff13;color:#f1f3f8;box-shadow:none}
+.app-header .button:hover,.app-header .month-control .iconbtn:hover{background:#ffffff24}
+.app-header .month-control .iconbtn{background:transparent;border:0}
+.app-header .primary{background:#e2e7ef;color:#202633;border-color:#e2e7ef}
+.app-header .primary:hover{background:#f8fafc;color:#202633;border-color:#f8fafc}
+.app-header .mobile-top{margin:0 0 15px}
+.app-header .mobile-top .brand strong{color:#f3f5f8}
+.app-header .local-pill{color:#ccd4df}
+.mobile-header-actions{display:flex;align-items:center;gap:9px}
+.app-header .theme-button{border-radius:11px;width:40px;height:40px;min-height:40px}
+.app-header .theme-button .ico{width:20px;height:20px}
+.money-field{position:relative;display:flex;align-items:center;gap:5px;width:100%;min-width:0;border:1px solid var(--line);border-radius:11px;background:var(--paper);padding-right:7px;min-height:47px;transition:border-color .15s,box-shadow .15s}
+.money-field:focus-within{border-color:#8c9fb9;box-shadow:0 0 0 3px #8c9fb924}
+.money-field:has(.money-input[aria-invalid="true"]){border-color:var(--danger)}
+.money-field .money-input{background:transparent!important;flex:1;min-width:0;width:100%;border:0;box-shadow:none!important;outline:none!important;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;padding:11px 6px 11px 11px;letter-spacing:-.02em;color:var(--ink)}
+.money-field .money-input:focus-visible{outline:none!important}
+.money-field .money-input:disabled{opacity:.55}
+.money-currency{color:var(--muted);font-size:13px;font-weight:650;flex:none}
+.money-sign{height:31px;min-width:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:700;font-size:12px;flex-shrink:0;cursor:pointer}
+.money-sign[hidden]{display:none!important}
+.money-sign:hover{background:var(--accent-soft)}
+.salary-row .money-field{min-height:43px;gap:2px;padding-right:6px}
+.salary-row .money-input{font-size:15px;padding-left:9px;padding-right:2px}
+.money-field:has(.money-input:disabled){opacity:.6}
+@media(min-width:851px){.app-header .mobile-top{display:none}.app-header .mobile-theme{display:none}}
+@media(max-width:850px){.app-header{padding:18px 19px;margin-bottom:18px}.app-header .desktop-theme{display:none!important}.mobile-header-actions .local-pill{margin:0}.app-header .mobile-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.app-header .mobile-top .brand{gap:8px}.app-header .topbar{align-items:flex-start}}
+@media(max-width:570px){.app-header{padding:17px 15px 15px;border-radius:18px;margin-bottom:15px}.app-header .mobile-top{margin-bottom:13px}.app-header .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.app-header .topbar>div:first-child{flex:1 1 155px;min-width:0}.app-header .topbar h1{font-size:25px;margin-bottom:3px}.app-header .topbar .sub{font-size:11.5px;line-height:1.5}.app-header .top-actions{gap:5px;justify-content:flex-start}.app-header .top-actions>.primary,.app-header .top-actions>.iconbtn{display:none!important}.app-header .top-actions:not(:has(.month-control)){display:none}.app-header .month-control{padding:3px 4px;gap:2px}.app-header .month-control strong{font-size:11px;min-width:85px}.app-header .theme-button{height:37px;width:37px;min-height:37px}.money-field .money-input,.salary-row .money-input{font-size:16px}.form-grid>.field:has(.money-sign:not([hidden])){grid-column:1/-1}.salary-row{grid-template-columns:minmax(0,1fr) minmax(103px,.95fr) 34px;gap:6px}.money-field .money-input{padding-left:9px}.salary-row .money-field{padding-right:5px}}
+@media(prefers-reduced-motion:reduce){.shader-header::before{animation:none!important;transform:none}}

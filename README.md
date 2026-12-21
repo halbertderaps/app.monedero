@@ -1,4 +1,4 @@
-# MONEDERO — v0.1.1 DEV
+# MONEDERO — v0.1.2 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, librerías externas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.1.1 DEV"
+git commit -m "MONEDERO v0.1.2 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -46,7 +46,7 @@ Puedes crear una rama dev después del primer commit. Las pruebas CI se ejecutan
 
 ## Convenciones financieras
 
-Todos los cálculos monetarios utilizan céntimos enteros. Los balances se reconstruyen a partir del saldo inicial y los movimientos. El saldo inicial se entiende como anterior a **todos** los movimientos importados/registrados; introduce un saldo de partida y no introduzcas además movimientos ya reflejados en él.
+Todos los cálculos monetarios utilizan céntimos enteros. Los campos de dinero abren el teclado decimal del dispositivo y muestran valores en formato español (1.234,56 €). Admiten también 1234.56 y formatos internacionales inequívocos con ambos separadores. Una coma con tres decimales se rechaza; un punto seguido de tres cifras se interpreta como separador de miles si la agrupación es válida. El formato se aplica al salir del campo. Se permite cambiar el signo solo en saldos y ajustes que pueden ser negativos. El CSV usa coma decimal sin agrupación de miles. Los balances se reconstruyen a partir del saldo inicial y los movimientos. El saldo inicial se entiende como anterior a **todos** los movimientos importados/registrados; introduce un saldo de partida y no introduzcas además movimientos ya reflejados en él.
 
 - Ingreso: aumenta saldo y ahorro.
 - Gasto: disminuye saldo y ahorro.
