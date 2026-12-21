@@ -1,4 +1,4 @@
-export const VERSION='0.2.2 DEV';
+export const VERSION='0.3.0 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -48,7 +48,8 @@ export const dateLabel=d=>d?d.split('-').reverse().join('/'):'—';
 export const types={bank:'Cuenta bancaria',cash:'Efectivo',investment:'Inversión',savings:'Ahorro / depósito',debt:'Préstamo / deuda',credit:'Tarjeta de crédito'};
 export const moves={income:'Ingreso',expense:'Gasto',transfer:'Transferencia',adjustment:'Ajuste de valoración'};
 export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],templates:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false},closed:[],created:today()});
-export const accountList=s=>[...s.accounts,...s.cards.filter(x=>x.type==='credit').map(c=>({id:c.id,name:c.name,type:'credit',opening:-(c.debt||0),color:c.color,institution:'Tarjeta'}))];
+export const favoriteAccounts=s=>[...s.accounts].sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite));
+export const accountList=s=>[...favoriteAccounts(s),...s.cards.filter(x=>x.type==='credit').map(c=>({id:c.id,name:c.name,type:'credit',opening:-(c.debt||0),color:c.color,institution:'Tarjeta'}))];
 export const accountName=(s,id)=>accountList(s).find(a=>a.id===id)?.name||'Sin cuenta';
 export const liability=a=>['debt','credit'].includes(a.type);
 export function balance(s,id,until=today()){
@@ -58,6 +59,17 @@ export function balance(s,id,until=today()){
  if(t.account===id)n+=(t.type==='expense'||t.type==='transfer')?-t.amount:t.amount;
  if(t.type==='transfer'&&t.to===id)n+=t.amount;}
  return n;
+}
+export function nextChargeDate(day,from=today()){
+ if(!Number.isInteger(day)||day<1||day>31||!validDate(from))return null;
+ let m=from.slice(0,7),date=m+'-'+String(Math.min(day,lastDay(m))).padStart(2,'0');
+ if(date<from){const next=shiftMonth(m,1);if(next===m)return null;m=next;date=m+'-'+String(Math.min(day,lastDay(m))).padStart(2,'0')}
+ return date;
+}
+export function creditForecast(s,accountId,until=today()){
+ const cards=s.cards.filter(c=>c.type==='credit'&&c.account===accountId).map(c=>({id:c.id,name:c.name,amount:Math.max(0,-balance(s,c.id,until)),date:nextChargeDate(c.chargeDay,until)}));
+ const pending=sum(cards,c=>c.amount),current=balance(s,accountId,until);
+ return {cards,pending,current,projected:current-pending};
 }
 export function wealth(s,until=today()){
  const balances=new Map(accountList(s).map(a=>[a.id,a.opening]));
@@ -73,7 +85,11 @@ export function metrics(s,m,cutoff=monthEnd(m)){
 }
 export function payrollTotal(p){const gross=sum(p.earnings,x=>x.amount),deductions=sum(p.deductions,x=>x.amount);return {gross,deductions,net:gross-deductions,irpf:sum(p.deductions.filter(x=>/irpf/i.test(x.name)),x=>x.amount)}}
 export function payrollTransaction(p){return {id:'pay-'+p.id,type:'income',date:p.date,description:'Nómina · '+monthLabel(p.period),account:p.account,category:'Nómina',amount:payrollTotal(p).net,origin:'payroll',originId:p.id,notes:p.notes||''}}
-export function savePayroll(s,p){const t=payrollTransaction(p);if(p.account&&t.amount<=0)throw Error('El neto debe ser positivo para registrar el ingreso');if(p.account)validateTx(s,t);
+export function savePayroll(s,p){
+ if(!validMonth(p.period)||(!validDate(p.date)&&!(p.kind==='resumen'&&!p.account&&!p.date)))throw Error('Indica un periodo y, si vinculas una cuenta o es una nómina individual, la fecha de cobro real.');
+ const other=s.payrolls.filter(x=>x.id!==p.id&&x.period===p.period);
+ if(other.some(x=>x.kind==='resumen')||p.kind==='resumen'&&other.length)throw Error('Ya hay registros de ese mes. Un resumen mensual no puede coexistir con nóminas individuales del mismo periodo; revisa el resumen o los registros existentes primero.');
+ const t=payrollTransaction(p);if(p.account&&t.amount<=0)throw Error('El neto debe ser positivo para registrar el ingreso');if(p.account)validateTx(s,t);
  s.payrolls=s.payrolls.filter(x=>x.id!==p.id).concat(p);
  s.transactions=s.transactions.filter(x=>x.id!==t.id);if(p.account)s.transactions.push(t);
 }
@@ -187,13 +203,14 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  const unique=(list)=>list.every(x=>x&&typeof x.id==='string'&&x.id&&typeof x==='object')&&new Set(list.map(x=>x.id)).size===list.length;
  if(arr.slice(0,9).some(k=>!unique(s[k]))||!unique([...s.accounts,...s.cards])||s.categories.some(x=>typeof x!=='string'||!x.trim())||!s.categories.includes('Nómina')||!s.categories.includes('Otros ingresos'))fail();
  const integer=(n)=>Number.isSafeInteger(n),positive=n=>integer(n)&&n>0, name=x=>typeof x==='string'&&x.trim().length>0;
- if(s.accounts.some(a=>!name(a.name)||!Object.hasOwn(types,a.type)||a.type==='credit'||!integer(a.opening)))fail();
- if(s.cards.some(c=>!name(c.name)||!['credit','debit'].includes(c.type)||!s.accounts.some(a=>a.id===c.account&&['bank','cash','savings'].includes(a.type))||(c.type==='credit'&&(!positive(c.limit)||!integer(c.debt)||c.debt<0))))fail();
+ if(s.accounts.some(a=>!name(a.name)||!Object.hasOwn(types,a.type)||a.type==='credit'||!integer(a.opening)||(a.favorite!==undefined&&typeof a.favorite!=='boolean')))fail();
+ if(s.cards.some(c=>!name(c.name)||!['credit','debit'].includes(c.type)||!s.accounts.some(a=>a.id===c.account&&['bank','cash','savings'].includes(a.type))||(c.type==='credit'&&(!positive(c.limit)||!integer(c.debt)||c.debt<0||(c.chargeDay!==undefined&&c.chargeDay!==null&&(!Number.isInteger(c.chargeDay)||c.chargeDay<1||c.chargeDay>31))))))fail();
  try{s.transactions.forEach(t=>validateTx(s,t))}catch{fail()}
  const has=id=>accountList(s).some(a=>a.id===id);
  if(s.budgets.some(b=>!validMonth(b.month)||!s.categories.includes(b.category)||!positive(b.amount))||new Set(s.budgets.map(b=>b.month+'|'+b.category)).size!==s.budgets.length)fail();
  if(s.goals.some(g=>!name(g.name)||!positive(g.target)||!integer(g.saved)||g.saved<0||!integer(g.monthly)||g.monthly<0||(g.account&&!has(g.account))||(g.deadline&&!validDate(g.deadline))))fail();
- if(s.payrolls.some(p=>!validMonth(p.period)||!validDate(p.date)||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||[...p.earnings,...p.deductions].some(x=>!name(x.name)||!positive(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!p.attachment.data.startsWith('data:application/pdf;base64,')))))fail();
+ if(s.payrolls.some(p=>!validMonth(p.period)||(!validDate(p.date)&&!(p.kind==='resumen'&&!p.account&&!p.date))||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||(p.shift!==undefined&&typeof p.shift!=='string')||[...p.earnings,...p.deductions].some(x=>!name(x.name)||!positive(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!p.attachment.data.startsWith('data:application/pdf;base64,')))))fail();
+ if(s.payrolls.some(p=>p.kind==='resumen'&&s.payrolls.some(q=>q.id!==p.id&&q.period===p.period)))fail();
  for(const p of s.payrolls){const t=s.transactions.find(t=>t.id==='pay-'+p.id);if(p.account?(!t||t.amount!==payrollTotal(p).net||t.account!==p.account||t.date!==p.date||t.type!=='income'||t.origin!=='payroll'||t.originId!==p.id):!!t)fail()}
  if(s.pending.some(p=>!name(p.description)||!positive(p.amount)||!validDate(p.date)||!Array.isArray(p.payments)||!unique(p.payments)||p.payments.some(x=>!positive(x.amount)||!validDate(x.date)||(x.account&&!has(x.account)))||sum(p.payments,x=>x.amount)>p.amount))fail();
  for(const p of s.pending)for(const x of p.payments){const t=s.transactions.find(t=>t.id==='pending-'+x.id);if(x.account?(!t||t.amount!==x.amount||t.account!==x.account||t.date!==x.date||t.type!=='income'||t.origin!=='pending'||t.originId!==p.id):!!t)fail()}
@@ -207,8 +224,8 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
 }
 export const palette=['#58677b','#7c8da4','#b3a28b','#9689ac','#73958f','#b08086','#838995','#9f9b7a'];
 export function demo(){const s=empty(),m=monthNow(),prev=shiftMonth(m,-1),d=n=>m+'-'+String(Math.min(n,+today().slice(8))).padStart(2,'0');
- s.accounts=[{id:'bank',name:'Cuenta principal',institution:'Banco personal',type:'bank',opening:385000,color:palette[0]},{id:'save',name:'Fondo monetario',institution:'Cartera de ahorro',type:'investment',opening:1170000,color:palette[1]},{id:'stock',name:'Renta variable',institution:'Cartera de inversión',type:'investment',opening:80000,color:palette[3]}];
- s.cards=[{id:'debit',name:'Tarjeta diaria',type:'debit',account:'bank',last4:'4821',color:'#3d4758',limit:0,debt:0},{id:'credit',name:'Tarjeta crédito',type:'credit',account:'bank',last4:'7310',color:'#2b313b',limit:200000,debt:0}];
+ s.accounts=[{id:'bank',name:'Cuenta principal',institution:'Banco personal',type:'bank',opening:385000,color:palette[0],favorite:true},{id:'save',name:'Fondo monetario',institution:'Cartera de ahorro',type:'investment',opening:1170000,color:palette[1]},{id:'stock',name:'Renta variable',institution:'Cartera de inversión',type:'investment',opening:80000,color:palette[3]}];
+ s.cards=[{id:'debit',name:'Tarjeta diaria',type:'debit',account:'bank',last4:'4821',color:'#3d4758',limit:0,debt:0},{id:'credit',name:'Tarjeta crédito',type:'credit',account:'bank',last4:'7310',color:'#2b313b',limit:200000,debt:0,chargeDay:1}];
  const tr=(id,type,amount,date,description,account,category,to='',card='')=>({id,type,amount,date,description,account,category,to,card});
  s.transactions=[tr('1','income',280000,d(1),'Nómina de ejemplo','bank','Nómina'),tr('2','expense',65000,d(2),'Alquiler','bank','Vivienda y suministros'),tr('3','expense',8750,d(3),'Compra semanal','bank','Alimentación','','debit'),tr('4','expense',4250,d(5),'Gasolina','credit','Transporte y vehículo','','credit'),tr('5','expense',5400,d(7),'Restaurante','bank','Restaurantes'),tr('6','transfer',130000,d(10),'Aportación ahorro vivienda','bank','','save'),tr('7','transfer',20000,d(10),'Aportación inversión','bank','','stock'),tr('8','adjustment',3200,d(12),'Revalorización','stock',''),tr('9','expense',3900,d(13),'Suscripción y ocio','bank','Ocio y suscripciones'),tr('10','income',260000,prev+'-01','Nómina anterior','bank','Nómina'),tr('11','expense',134000,prev+'-05','Gastos mes anterior','bank','Otros')];
  s.budgets=[{id:'b1',month:m,category:'Alimentación',amount:30000},{id:'b2',month:m,category:'Restaurantes',amount:15000},{id:'b3',month:m,category:'Transporte y vehículo',amount:15000}];

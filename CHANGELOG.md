@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 0.3.0 DEV
+- Versión visible en cabecera, búsqueda manual de actualizaciones y caché completa de recursos PDF.
+- Cuentas favoritas y previsión de cargos de crédito por cuenta vinculada y fecha estimada.
+- Notificación de revisiones entre pestañas del mismo almacenamiento; cálculos derivados de los movimientos reales.
+- Rediseño de nóminas, turnos, resumen anual y fichas de periodo; importación no destructiva de históricos mensuales sin duplicar movimientos.
+- Lectura local de PDF de texto, previsualización, confirmación y adjunto opcional. Sin OCR de escaneos.
+- 53 pruebas automatizadas; lectura sintética de PDF comprobada. Pendiente validación visual y física en Safari/iPhone.
+
 ## 0.2.2 DEV
 - Auditoría funcional: 44 pruebas automatizadas, incluidas reconciliación financiera, guardados concurrentes, PIN, flujos de formularios y gestos.
 - Bloqueo del desplazamiento de fondo en formularios y menú, con restauración de posición; cabecera y acciones fijas y contenido interior desplazable.

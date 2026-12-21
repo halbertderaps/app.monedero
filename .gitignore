@@ -5,3 +5,7 @@ node_modules/
 MONEDERO-copia-*.json
 MONEDERO-movimientos-*.csv
 *.pdf
+
+# Private personal records — never publish
+MONEDERO-NOMINAS-HISTORICO-PRIVADO.json
+*.xlsx

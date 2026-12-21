@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:022 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:030 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -363,3 +363,59 @@ dialog[open]{position:fixed;inset:auto;top:calc(var(--viewport-top,0px) + var(--
 }
 @media(display-mode:standalone){html,body{min-height:100dvh}body{overscroll-behavior:none}}
 @media(prefers-reduced-motion:reduce){.shader-header::before{animation:none!important}}
+
+/* 0.3.0 — account projections and payroll studio */
+.release-mark{color:#c3cbd6;font-size:10px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.015em;white-space:nowrap;opacity:.85}
+.app-header .top-actions .release-mark{align-self:center}
+.account-card .head>div:not(.account-head-actions){min-width:0;flex:1}
+.account-card .head h3{overflow-wrap:anywhere}
+.account-head-actions{display:flex;align-items:center;gap:2px;flex:none;margin-left:auto}
+.account-head-actions .iconbtn{width:37px;min-width:37px;height:40px;padding:0}
+.favorite-active{color:#b89252!important}
+.favorite-active .ico{fill:#b8925233;stroke:#b89252}
+.credit-forecast{margin:16px 0 2px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface);display:grid;gap:11px}
+.forecast-heading{display:flex;align-items:center;gap:7px;color:var(--ink);font-size:12px}
+.forecast-heading .ico{width:16px;height:16px;color:var(--muted)}
+.forecast-figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.forecast-figures>div{display:grid;gap:5px;min-width:0}
+.forecast-figures>div+div{border-left:1px solid var(--line);padding-left:12px}
+.credit-forecast small,.forecast-line{font-size:11px;color:var(--muted);line-height:1.4}
+.forecast-figures b{font-size:clamp(14px,2.4vw,18px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;letter-spacing:-.03em}
+.forecast-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;border-top:1px solid var(--line);padding-top:8px;align-items:center}
+.forecast-line span{overflow-wrap:anywhere}
+.forecast-line strong{color:var(--ink);white-space:nowrap}
+.payroll-overview{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.3fr);gap:14px;margin-bottom:18px}
+.payroll-hero{position:relative;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:25px;border:1px solid #ffffff24;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 100% 0%,#63718248,transparent 65%),linear-gradient(130deg,#171c24,#323b48);color:#fff;min-width:0}
+.payroll-hero-kicker{font-size:10px;letter-spacing:.14em;font-weight:700;color:#c5cdd7}
+.payroll-hero>strong{font-size:clamp(26px,4vw,42px);letter-spacing:-.055em;font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere}
+.payroll-hero>span:not(.payroll-hero-kicker){font-size:12px;color:#ccd5df}
+.payroll-year-control{display:flex;align-items:center;gap:3px;width:max-content;max-width:100%;margin-top:4px}
+.payroll-year-control select{width:auto;min-width:80px;text-align:center;min-height:38px;padding:6px 10px;font-weight:700}
+.payroll-hero .payroll-year-control{border:1px solid #ffffff22;border-radius:12px;background:#ffffff0b}
+.payroll-hero .payroll-year-control select,.payroll-hero .payroll-year-control .button{color:#fff;background:transparent;border:0}
+.payroll-hero .payroll-year-control select option{color:#161b22;background:#f6f7f9}
+.payroll-overview-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.payroll-overview-metrics .metric{margin:0;min-width:0}
+.payroll-overview-metrics .big{overflow-wrap:anywhere}
+.payroll-heading{align-items:center;flex-wrap:wrap}
+.payroll-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.payroll-grid.mobile-payroll{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.payroll-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--paper);min-width:0}
+.payroll-card .schedule-head{align-items:center}
+.payroll-card .list-main{min-width:0}
+.payroll-card .list-value{font-size:17px;font-variant-numeric:tabular-nums}
+.payroll-card-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0;padding:13px 10px;background:var(--surface);border-radius:10px}
+.payroll-card-metrics>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.payroll-card-metrics small{font-size:10px;color:var(--muted)}
+.payroll-card-metrics strong{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.payroll-card-date{color:var(--muted);font-size:11px;margin:0 0 11px}
+.payroll-card .schedule-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.payroll-card .schedule-actions .tag{margin-right:auto;white-space:normal;font-size:10px}
+.pdf-reader-actions{display:flex;gap:8px;margin:8px 0}
+.pdf-result:not(:empty){border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;line-height:1.5;margin:6px 0}
+.pdf-result p{font-size:12px;margin:6px 0;color:var(--muted)}
+.pdf-preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.pdf-preview-grid div{display:grid;gap:3px}
+.pdf-preview-grid small{font-size:11px;color:var(--muted)}
+@media(max-width:850px){.payroll-overview{grid-template-columns:1fr;gap:10px}.payroll-hero{padding:21px}.app-header .top-actions>.release-mark{display:none}.mobile-header-actions{gap:7px}.payroll-grid.mobile-payroll{grid-template-columns:1fr}.payroll-card{padding:13px}}
+@media(max-width:420px){.mobile-header-actions .local-pill{display:none}.release-mark{font-size:10px}.payroll-overview-metrics .metric .big{font-size:20px}.payroll-toolbar>.button{flex:1 1 135px}.forecast-line{grid-template-columns:minmax(0,1fr) auto}.forecast-line>span:nth-child(2){grid-column:1;grid-row:2}.forecast-line strong{grid-column:2;grid-row:1/3}.payroll-card .list-value{font-size:15px}}

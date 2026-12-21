@@ -1,6 +1,6 @@
-# MONEDERO — v0.2.2 DEV
+# MONEDERO — v0.3.0 DEV
 
-Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, librerías externas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
 ## Arranque rápido
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.2.2 DEV"
+git commit -m "MONEDERO v0.3.0 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -92,7 +92,7 @@ node --check sw.js
 node --test tests/*.test.mjs
 ```
 
-44 pruebas automatizadas de lógica financiera, flujo de formularios con datos ficticios, adaptador IndexedDB simulado, PIN, importación de datos, recurrencias, plantillas, gestos y caché offline simulada. Las pruebas de navegador real (gestos, formularios, instalación, persistencia offline y compatibilidad móvil/WebKit) están pendientes: los binarios de Chromium y WebKit no estaban instalados en el entorno de ejecución. El informe de auditoría está en AUDITORIA-0.2.2.md.
+53 pruebas automatizadas de lógica financiera, flujo de formularios con datos ficticios, adaptador IndexedDB simulado, PIN, importación de datos, recurrencias, plantillas, gestos y caché offline simulada. Las pruebas de navegador real (gestos, formularios, instalación, persistencia offline y compatibilidad móvil/WebKit) están pendientes: el binario de Chromium no estaba disponible y no se pudo ejecutar WebKit. El informe de auditoría está en AUDITORIA-0.2.2.md.
 
 ### Guion recomendado de validación DEV
 
@@ -106,3 +106,17 @@ node --test tests/*.test.mjs
 8. Exportar JSON, recargar, comprobar persistencia; realizar una exportación con PDF y restaurar la copia en otro perfil de prueba.
 9. Cargar online, desconectar, recargar, editar y reconectar; comprobar el almacenamiento local.
 10. Instalar en iPhone/iPad y escritorio; verificar que la navegación y formularios son cómodos.
+
+## Novedades 0.3.0 DEV
+
+- Versión discreta en la cabecera y **Configuración → Actualizaciones → Buscar**. Instala la nueva instantánea con conexión; pulsa Actualizar cuando el aviso aparezca. No desinstales la PWA ni borres sus datos para actualizar.
+- Marca la estrella de cualquier cuenta física para priorizarla en el inicio, listado de cuentas y selectores. Su orden relativo se mantiene.
+- Edita una tarjeta de crédito e indica opcionalmente el día estimado de cargo (1–31). La cuenta vinculada muestra crédito pendiente total, fechas orientativas de cada tarjeta y saldo estimado tras la liquidación íntegra. No se crea un gasto nuevo ni se ordena un cobro.
+- Los cálculos financieros se derivan de una única base local. Se notifican revisiones a otras pestañas que compartan el mismo IndexedDB. No se envían cantidades por el canal de notificación, solo la revisión; no existe sincronización entre dispositivos o contenedores aislados.
+- Nóminas: resumen anual, media por mes registrado, IRPF, pendientes, fichas por periodo, turno y documento adjunto.
+- **Importar historial**: selecciona un archivo JSON del formato monedero-payroll-history-v1. Se muestran meses nuevos y existentes antes de confirmar. Se omiten los meses ocupados; no modifica movimientos ni saldos. Los resúmenes mensuales no tienen una fecha de cobro ficticia ni se duplican con nóminas individuales del mismo periodo.
+- **Nueva nómina → Adjuntar PDF → Leer PDF en el dispositivo**. La biblioteca local PDF.js 5.6.205 (licencia Apache 2.0 incluida) extrae texto seleccionable; los totales deben reconciliarse y el IRPF estar identificado. Revisa y confirma la extracción antes de guardar. La fecha de cobro no se inventa. Los documentos escaneados, protegidos o de estructura no reconocida permiten transcripción manual; no se incluye OCR. El PDF se guarda localmente, máximo 10 MB y hasta 30 páginas para lectura. No se sube a servidores de análisis.
+
+### Privacidad del histórico
+
+El ZIP de código no incluye nóminas ni registros personales. El fichero de importación se descarga de forma privada y se abre desde MONEDERO, nunca desde GitHub o Cloud Shell. Haz copias de seguridad desde Configuración de forma periódica y mantenlas privadas.
