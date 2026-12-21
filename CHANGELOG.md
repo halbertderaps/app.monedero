@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 0.2.1 DEV
+- Alineación responsive de reglas recurrentes, tarjetas, indicadores, acciones, formularios, revisión de vencimientos e historial.
+- Botones de acción uniformes con etiquetas visibles, formularios sin columnas estrechas en móvil y fechas contenidas.
+- Sin cambios en el motor contable ni en el esquema de datos.
+
 ## 0.2.0 DEV
 - Recurrencias manuales o automáticas: ingresos, gastos, transferencias y ajustes compatibles; seis frecuencias, pausa, próxima fecha, revisión de coincidencias e historial.
 - Plantillas reutilizables con importe fijo o libre, creación desde movimientos y acceso rápido.

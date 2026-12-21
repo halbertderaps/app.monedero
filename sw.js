@@ -1,6 +1,6 @@
 /* Each release has its own immutable application modules and cache. */
-const RELEASE='020';
-const CACHE='monedero-v0.2.0-dev-020';
+const RELEASE='021';
+const CACHE='monedero-v0.2.1-dev-021';
 const ROOT=self.registration.scope;
 const ASSETS=['./index.html','./styles.css?v='+RELEASE,'./app.mjs?v='+RELEASE,'./core.mjs?v='+RELEASE,'./db.mjs?v='+RELEASE,'./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./assets/hero.webp'];
 const abs=f=>new URL(f,ROOT).href;
@@ -13,7 +13,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   const html=await (await cache.match(abs('./index.html'))).text();
   const app=await (await cache.match(abs('./app.mjs?v='+RELEASE))).text();
   const core=await (await cache.match(abs('./core.mjs?v='+RELEASE))).text();
-  if(!html.includes('data-release="'+RELEASE+'"')||!html.includes('app.mjs?v='+RELEASE)||!app.includes("EXPECTED_RELEASE='0.2.0 DEV'")||!app.includes('core.mjs?v='+RELEASE)||!core.includes("VERSION='0.2.0 DEV'")||!core.includes('function moneyText('))throw Error('Archivos de distintas versiones; reintentar instalación.');
+  if(!html.includes('data-release="'+RELEASE+'"')||!html.includes('app.mjs?v='+RELEASE)||!app.includes("EXPECTED_RELEASE='0.2.1 DEV'")||!app.includes('core.mjs?v='+RELEASE)||!core.includes("VERSION='0.2.1 DEV'")||!core.includes('function moneyText('))throw Error('Archivos de distintas versiones; reintentar instalación.');
   await self.skipWaiting();
  }catch(err){await caches.delete(CACHE);throw err}
 })()));

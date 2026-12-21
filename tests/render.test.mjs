@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 test('las ocho pantallas generan contenido con datos ficticios y sin errores de ejecución',async()=>{
  const handlers={};const app={innerHTML:''};const meta={content:''};const toast={textContent:'',classList:{add(){},remove(){}}};
- globalThis.document={querySelector(q){return q==='#app'?app:q==='#toast'?toast:meta},querySelectorAll(){return[]},documentElement:{dataset:{}},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
+ const dialog={innerHTML:'',className:'',open:false,showModal(){this.open=true},close(){this.open=false}};
+ const inputs={type:{value:'expense'},card:{value:''},account:{value:'bank'},mode:{value:'manual'},amount:{dataset:{},closest(){return null},setCustomValidity(){},removeAttribute(){}}};
+ const fieldMock={style:{},querySelector(){return {disabled:false}}};
+ const modalForm={elements:inputs,dataset:{},querySelector(){return fieldMock}};
+ globalThis.document={querySelector(q){return q==='#app'?app:q==='#toast'?toast:q==='#modal'?dialog:q==='#modal-form'?modalForm:meta},querySelectorAll(){return[]},documentElement:{dataset:{}},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
  globalThis.window={addEventListener(){},scrollTo(){}};
  globalThis.matchMedia=()=>({matches:false,addEventListener(){}});
  globalThis.indexedDB={open(){const req={};queueMicrotask(()=>{req.result={transaction(){return {objectStore(){return {get(){const r={};queueMicrotask(()=>{r.result=undefined;r.onsuccess()});return r}}}}}};req.onsuccess()});return req}};
@@ -40,6 +44,15 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
   await ui.handle('nav:'+page);assert.ok(app.innerHTML.includes(text),page);
  }
  await ui.handle('move-tab:recurring');assert.match(app.innerHTML,/Movimientos programados/);assert.match(app.innerHTML,/Aportación mensual a vivienda/);
+ assert.equal((app.innerHTML.match(/class="schedule-actions rule-card-actions"/g)||[]).length,2);
+ assert.match(app.innerHTML,/data-action="rec-history:r1"[^>]*>.*?Historial<\/button>/);
+ assert.match(app.innerHTML,/data-action="rec-edit:r1"[^>]*>.*?Editar<\/button>/);
+ await ui.handle('rec-edit:r1');assert.equal(dialog.className,'rule-dialog rule-edit-dialog');assert.match(dialog.innerHTML,/Fecha final/);assert.match(dialog.innerHTML,/Guardar regla/);
+ await ui.handle('rec-history:r1');assert.equal(dialog.className,'rule-dialog rule-history-dialog');assert.match(dialog.innerHTML,/Historial · Aportación mensual a vivienda/);assert.doesNotMatch(dialog.innerHTML,/Cancelar<\/button>/);
+ await ui.handle('rec-review:r1');assert.equal(dialog.className,'rule-dialog rule-review-dialog');assert.match(dialog.innerHTML,/No hay vencimientos pendientes/);
+ await ui.handle('rec-toggle:r1');assert.equal(dialog.className,'rule-dialog rule-confirm-dialog');assert.match(dialog.innerHTML,/Pausar regla/);
+ await ui.handle('modal-close');
+ 
  await ui.handle('move-tab:templates');assert.match(app.innerHTML,/Plantillas de movimientos/);assert.match(app.innerHTML,/Compra semanal/);
  await ui.handle('move-tab:history');assert.match(app.innerHTML,/Historial de movimientos/);assert.match(app.innerHTML,/mobile-transactions/);
  await ui.handle('nav:payroll');assert.match(app.innerHTML,/mobile-payroll/);await ui.handle('pay-tab:pending');assert.match(app.innerHTML,/Juicios/);await ui.handle('pay-tab:year');assert.match(app.innerHTML,/Desglose de conceptos/);

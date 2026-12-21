@@ -198,3 +198,108 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
 @media(max-width:350px){.quick-card>.ico{display:none}.quick-text strong{font-size:11px}.quick-icon{width:28px;height:28px}.seg-tab{font-size:11px}.seg-tab .ico{display:none}.metric .big{font-size:20px}.schedule-metrics .metric-label .bubble{display:none}}
 
 .drawer-inner{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+
+/* v0.2.1 — recurring menus: stable grids and shared alignment */
+.recurring-pane{min-width:0}
+.recurring-pane .schedule-metrics{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:12px}
+.recurring-pane .schedule-metrics .metric{display:grid;grid-template-rows:auto auto 1fr;min-width:0;align-content:start}
+.recurring-pane .schedule-metrics .metric-label{min-height:34px;gap:8px;align-items:center}
+.recurring-pane .schedule-metrics .metric-label>span:first-child{min-width:0;overflow-wrap:normal;line-height:1.3}
+.recurring-pane .schedule-metrics .metric .big{margin:12px 0 0;line-height:1.15}
+.recurring-pane .schedule-metrics .metric small{margin-top:5px;line-height:1.3;overflow-wrap:anywhere}
+.recurring-pane .rule-section-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px}
+.recurring-pane .rule-section-head>div{min-width:0}
+.recurring-pane .rule-section-head .button{min-height:44px}
+.recurring-pane .schedule-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:stretch;gap:15px}
+.recurring-pane .schedule-card{display:flex;flex-direction:column;gap:0;min-width:0;overflow-wrap:anywhere}
+.recurring-pane .rule-card-head{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:start;min-height:46px}
+.recurring-pane .rule-card-head .list-icon{width:42px;height:42px;border-radius:12px}
+.recurring-pane .rule-card-head .list-main{align-self:center;min-width:0}
+.recurring-pane .rule-card-head .list-main strong{line-height:1.35;font-size:15px}
+.recurring-pane .rule-card-head .list-main small{line-height:1.4;margin-top:3px}
+.recurring-pane .rule-card-head .tag{align-self:start;white-space:nowrap;margin-top:2px}
+.recurring-pane .rule-card-balance{margin:20px 0 8px;line-height:1.2}
+.recurring-pane .schedule-route{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:8px;min-height:28px;line-height:1.5;margin:0 0 14px}
+.recurring-pane .schedule-route .ico{margin-top:1px}
+.recurring-pane .schedule-details{gap:0;padding:13px 0;margin-top:auto}
+.recurring-pane .schedule-details>div{min-width:0}
+.recurring-pane .schedule-details>div+div{padding-left:16px;border-left:1px solid var(--line)}
+.recurring-pane .schedule-details small{margin:0 0 6px}
+.recurring-pane .schedule-details strong{font-variant-numeric:tabular-nums}
+.recurring-pane .rule-card-footer{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.recurring-pane .rule-due-status{margin:0;min-height:49px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 10px}
+.recurring-pane .rule-due-label{display:flex;align-items:center;gap:7px;min-width:0;line-height:1.35}
+.recurring-pane .rule-due-label>.ico{flex:none;width:15px;height:15px}
+.recurring-pane .rule-due-label>span{min-width:0;overflow-wrap:anywhere}
+.recurring-pane .rule-due-status .button{padding:7px 12px;min-height:36px;font-size:11px}
+.recurring-pane .rule-card-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0;align-items:stretch}
+.recurring-pane .rule-card-actions>.button{width:100%;min-width:0;min-height:58px;margin:0!important;padding:7px 2px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.2;text-align:center;border-radius:10px}
+.recurring-pane .rule-card-actions>.button>.ico{width:18px;height:18px;flex:none}
+.recurring-pane .rule-card-meta{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;color:var(--muted);font-size:11px;line-height:1.35}
+.recurring-pane .rule-card-meta>span{display:flex;align-items:flex-start;gap:6px;min-width:0;overflow-wrap:anywhere}
+.recurring-pane .rule-card-meta .ico{width:13px;height:13px;flex:none}
+.rule-dialog .modal-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:10px}
+.rule-dialog .modal-head h2{min-width:0;overflow-wrap:anywhere;line-height:1.28}
+.rule-dialog .modal-head .button{width:44px;height:44px;min-height:44px}
+.rule-dialog .modal-body{min-width:0;overflow-x:hidden}
+.rule-dialog .form-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:9px}
+.rule-dialog .form-footer:has(>button:only-child){grid-template-columns:1fr}
+.rule-dialog .form-footer>.button{width:100%;min-width:0;min-height:48px;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.3;padding:10px}
+.rule-edit-dialog .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.rule-edit-dialog .form-grid>*,.rule-edit-dialog .field{min-width:0;max-width:100%}
+.rule-edit-dialog .form-grid .field:not(.full)>label{min-height:17px}
+.rule-edit-dialog .field input:not([type=checkbox]),.rule-edit-dialog .field select,.rule-edit-dialog .money-field{width:100%;max-width:100%;min-height:50px;box-sizing:border-box;font-size:16px}
+.rule-edit-dialog .money-field .money-input{min-height:48px;min-width:0}
+.rule-edit-dialog input[type=date]{display:block;min-inline-size:0;max-inline-size:100%;padding-inline:10px;-webkit-appearance:none;appearance:none;text-align:left}
+.rule-edit-dialog input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em;margin:0}
+.rule-edit-dialog .field select{padding-inline:11px}
+.rule-edit-dialog .form-rule-box{min-width:0;padding:16px}
+.rule-edit-dialog .form-rule-box>h3{margin:0 0 15px;line-height:1.3}
+.rule-edit-dialog .form-rule-box .form-hint{margin:14px 0 0;overflow-wrap:anywhere}
+.rule-edit-dialog #tx-hint{margin:0}
+.rule-review-dialog .due-list{max-height:none;overflow:visible}
+.rule-review-dialog .rule-review-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,auto);align-items:center;gap:12px;padding:13px 0}
+.rule-review-dialog .rule-review-row .list-main{min-width:0;overflow-wrap:anywhere}
+.rule-review-dialog .rule-review-actions{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.rule-review-dialog .rule-review-actions>.button{width:100%;min-width:0;min-height:44px;white-space:normal;padding:8px;gap:5px;font-size:12px}
+.rule-history-list .list-row{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,auto);gap:10px;align-items:start}
+.rule-history-list .list-icon{width:40px;height:40px}
+.rule-history-list .list-main,.rule-history-list .list-value{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.rule-history-list .list-value{max-width:180px;line-height:1.4}
+.rule-history-dialog .chips{gap:8px}
+@media(max-width:570px){
+ .recurring-pane .schedule-metrics{gap:8px}
+ .recurring-pane .schedule-metrics .metric{padding:11px 9px;grid-template-rows:48px auto 1fr;border-radius:14px}
+ .recurring-pane .schedule-metrics .metric-label{display:flex;flex-direction:column-reverse;align-items:flex-start;justify-content:flex-end;gap:5px;font-size:11px;min-height:0}
+ .recurring-pane .schedule-metrics .metric-label .bubble{display:grid;width:24px;height:24px;flex:none}
+ .recurring-pane .schedule-metrics .metric .big{font-size:25px;margin:7px 0 0}
+ .recurring-pane .schedule-metrics .metric small{font-size:10px}
+ .recurring-pane .rule-section-head{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:20px}
+ .recurring-pane .rule-section-head>.button{justify-self:stretch}
+ .recurring-pane .schedule-grid{grid-template-columns:1fr;gap:12px}
+ .recurring-pane .schedule-card{padding:16px}
+ .recurring-pane .rule-card-actions{gap:6px}
+ .recurring-pane .rule-card-actions>.button{min-height:56px;font-size:11px}
+ .rule-dialog .modal-head{padding:14px 16px}
+ .rule-dialog .modal-body{padding:17px 16px 20px}
+ .rule-edit-dialog .form-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ .rule-edit-dialog .form-rule-box{padding:13px}
+ .rule-review-dialog .rule-review-row{grid-template-columns:minmax(0,1fr);gap:10px}
+ .rule-history-list .list-row{grid-template-columns:36px minmax(0,1fr);gap:8px 10px}
+ .rule-history-list .list-icon{width:36px;height:36px;grid-row:span 2}
+ .rule-history-list .list-value{grid-column:2;max-width:none;text-align:left;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+ .rule-history-list .list-value small{margin-top:0;flex:1;min-width:0;text-align:right}
+}
+@media(max-width:350px){
+ .recurring-pane .schedule-metrics{gap:5px}
+ .recurring-pane .schedule-metrics .metric{padding:9px 7px}
+ .recurring-pane .schedule-metrics .metric-label{font-size:10px}
+ .recurring-pane .rule-card-actions{gap:4px}
+ .recurring-pane .rule-card-actions>.button{font-size:10px}
+}
+
+/* Keep the last visible account-related field flush with the grid. */
+@media(min-width:571px){
+ .rule-edit-dialog .form-grid>.field:has(.money-sign:not([hidden])){grid-column:auto}
+ .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
+}
