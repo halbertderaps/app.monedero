@@ -1,4 +1,4 @@
-export const VERSION='0.1.0 DEV';
+export const VERSION='0.1.1 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -13,7 +13,7 @@ export const monthLabel=m=>new Intl.DateTimeFormat('es-ES',{month:'long',year:'n
 export const dateLabel=d=>d?d.split('-').reverse().join('/'):'—';
 export const types={bank:'Cuenta bancaria',cash:'Efectivo',investment:'Inversión',savings:'Ahorro / depósito',debt:'Préstamo / deuda',credit:'Tarjeta de crédito'};
 export const moves={income:'Ingreso',expense:'Gasto',transfer:'Transferencia',adjustment:'Ajuste de valoración'};
-export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],categories:[...categoriesDefault],settings:{theme:'system',pin:null,hide:false},closed:[],created:today()});
+export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false},closed:[],created:today()});
 export const accountList=s=>[...s.accounts,...s.cards.filter(x=>x.type==='credit').map(c=>({id:c.id,name:c.name,type:'credit',opening:-(c.debt||0),color:c.color,institution:'Tarjeta'}))];
 export const accountName=(s,id)=>accountList(s).find(a=>a.id===id)?.name||'Sin cuenta';
 export const liability=a=>['debt','credit'].includes(a.type);
@@ -81,10 +81,10 @@ export function validateBackup(input){
  if(s.settings.pin&&(!/^[a-f0-9]{32}$/.test(s.settings.pin.salt)||!/^[a-f0-9]{64}$/.test(s.settings.pin.hash)))fail();
  return s;
 }
-export const palette=['#267c69','#416b9a','#db9c54','#8a78ae','#659a94','#bb7771','#596878','#b5a15b'];
+export const palette=['#58677b','#7c8da4','#b3a28b','#9689ac','#73958f','#b08086','#838995','#9f9b7a'];
 export function demo(){const s=empty(),m=monthNow(),prev=shiftMonth(m,-1),d=n=>m+'-'+String(Math.min(n,+today().slice(8))).padStart(2,'0');
  s.accounts=[{id:'bank',name:'Cuenta principal',institution:'Banco personal',type:'bank',opening:385000,color:palette[0]},{id:'save',name:'Fondo monetario',institution:'Cartera de ahorro',type:'investment',opening:1170000,color:palette[1]},{id:'stock',name:'Renta variable',institution:'Cartera de inversión',type:'investment',opening:80000,color:palette[3]}];
- s.cards=[{id:'debit',name:'Tarjeta diaria',type:'debit',account:'bank',last4:'4821',color:'#267c69',limit:0,debt:0},{id:'credit',name:'Tarjeta crédito',type:'credit',account:'bank',last4:'7310',color:'#293e55',limit:200000,debt:0}];
+ s.cards=[{id:'debit',name:'Tarjeta diaria',type:'debit',account:'bank',last4:'4821',color:'#3d4758',limit:0,debt:0},{id:'credit',name:'Tarjeta crédito',type:'credit',account:'bank',last4:'7310',color:'#2b313b',limit:200000,debt:0}];
  const tr=(id,type,amount,date,description,account,category,to='',card='')=>({id,type,amount,date,description,account,category,to,card});
  s.transactions=[tr('1','income',280000,d(1),'Nómina de ejemplo','bank','Nómina'),tr('2','expense',65000,d(2),'Alquiler','bank','Vivienda y suministros'),tr('3','expense',8750,d(3),'Compra semanal','bank','Alimentación','','debit'),tr('4','expense',4250,d(5),'Gasolina','credit','Transporte y vehículo','','credit'),tr('5','expense',5400,d(7),'Restaurante','bank','Restaurantes'),tr('6','transfer',130000,d(10),'Aportación ahorro vivienda','bank','','save'),tr('7','transfer',20000,d(10),'Aportación inversión','bank','','stock'),tr('8','adjustment',3200,d(12),'Revalorización','stock',''),tr('9','expense',3900,d(13),'Suscripción y ocio','bank','Ocio y suscripciones'),tr('10','income',260000,prev+'-01','Nómina anterior','bank','Nómina'),tr('11','expense',134000,prev+'-05','Gastos mes anterior','bank','Otros')];
  s.budgets=[{id:'b1',month:m,category:'Alimentación',amount:30000},{id:'b2',month:m,category:'Restaurantes',amount:15000},{id:'b3',month:m,category:'Transporte y vehículo',amount:15000}];
