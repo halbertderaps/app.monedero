@@ -1,4 +1,4 @@
-export const VERSION='0.2.1 DEV';
+export const VERSION='0.2.2 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -39,10 +39,11 @@ export function moneyText(n,group=true){
 }
 export const euros=n=>moneyText(n??0)+'\u00a0€';
 export const sum=(arr,fn=x=>x)=>arr.reduce((a,x)=>a+fn(x),0);
-export const lastDay=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate();
+export const lastDay=m=>{const y=+m.slice(0,4),n=+m.slice(5,7);return n===2?(y%4===0&&(y%100!==0||y%400===0)?29:28):[4,6,9,11].includes(n)?30:31};
 export const monthEnd=m=>m+'-'+String(lastDay(m)).padStart(2,'0');
-export const shiftMonth=(m,n)=>{let d=new Date(+m.slice(0,4),+m.slice(5,7)-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-export const monthLabel=m=>new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric'}).format(new Date(+m.slice(0,4),+m.slice(5,7)-1,1));
+export const shiftMonth=(m,n)=>{const k=Math.max(12,Math.min(119999,+m.slice(0,4)*12+ +m.slice(5,7)-1+n));return String(Math.floor(k/12)).padStart(4,'0')+'-'+String(k%12+1).padStart(2,'0')};
+const monthFormatter=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric',timeZone:'UTC'});
+export const monthLabel=m=>monthFormatter.format(new Date(m+'-01T12:00:00Z'));
 export const dateLabel=d=>d?d.split('-').reverse().join('/'):'—';
 export const types={bank:'Cuenta bancaria',cash:'Efectivo',investment:'Inversión',savings:'Ahorro / depósito',debt:'Préstamo / deuda',credit:'Tarjeta de crédito'};
 export const moves={income:'Ingreso',expense:'Gasto',transfer:'Transferencia',adjustment:'Ajuste de valoración'};
@@ -59,7 +60,9 @@ export function balance(s,id,until=today()){
  return n;
 }
 export function wealth(s,until=today()){
- const amounts=accountList(s).map(a=>balance(s,a.id,until));
+ const balances=new Map(accountList(s).map(a=>[a.id,a.opening]));
+ for(const t of s.transactions){if(t.date>until)continue;if(balances.has(t.account))balances.set(t.account,balances.get(t.account)+(t.type==='expense'||t.type==='transfer'?-t.amount:t.amount));if(t.type==='transfer'&&balances.has(t.to))balances.set(t.to,balances.get(t.to)+t.amount)}
+ const amounts=[...balances.values()];
  const assets=sum(amounts.filter(n=>n>0)),debts=Math.abs(sum(amounts.filter(n=>n<0)));return {assets,debts,net:assets-debts};
 }
 export function metrics(s,m,cutoff=monthEnd(m)){
@@ -108,7 +111,8 @@ export function dueDates(r,until=today(),from=r.effectiveFrom||r.start){
  }else{
   const step={monthly:1,quarterly:3,semiannual:6,annual:12}[r.frequency],anchor=r.start.slice(0,7);
   const first=Math.max(0,Math.floor(monthDistance(anchor,lower.slice(0,7))/step));
-  for(let n=first;;n++){const m=shiftMonth(anchor,n*step);if(m>upper.slice(0,7))break;append(m+'-'+String(Math.min(+r.start.slice(8),lastDay(m))).padStart(2,'0'));}
+  const last=Math.floor(monthDistance(anchor,upper.slice(0,7))/step);
+  for(let n=first;n<=last;n++){const m=shiftMonth(anchor,n*step);append(m+'-'+String(Math.min(+r.start.slice(8),lastDay(m))).padStart(2,'0'));}
  }
  return dates;
 }
@@ -122,9 +126,10 @@ export function recurringPending(s,r,until=today()){
 }
 export function nextRecurring(r,after=today()){
  if(!r?.active)return null;
+ if(after>='9999-12-31')return null;
  const from=plusDays(after,1);
  // The maximum cadence is one year; an initial date further ahead is handled too.
- const start=[from,r.start,r.effectiveFrom||r.start].sort().at(-1),until=plusDays(start,370);
+ const start=[from,r.start,r.effectiveFrom||r.start].sort().at(-1),until=utcDay(start)+370*dayMs>utcDay('9999-12-31')?'9999-12-31':plusDays(start,370);
  return dueDates(r,until,start)[0]||null;
 }
 export function applyRecurringDate(s,id,date,allowDuplicate=false,until=today()){
@@ -175,9 +180,9 @@ export function settlePending(s,id,amount,date,account){const p=s.pending.find(x
 export function removePayment(s,pid,paymentId){let p=s.pending.find(x=>x.id===pid);if(p)p.payments=p.payments.filter(x=>x.id!==paymentId);s.transactions=s.transactions.filter(x=>x.id!=='pending-'+paymentId)}
 export function removeTx(s,id){const t=s.transactions.find(x=>x.id===id);if(t?.origin==='payroll'||t?.origin==='pending')throw Error('Modifica el registro desde Nóminas para mantener la coherencia.');if(t?.origin==='recurring'){const r=s.recurring.find(x=>x.id===t.originId);if(r)r.skipped=[...new Set([...(r.skipped||[]),t.date])]}s.transactions=s.transactions.filter(x=>x.id!==id)}
 export function references(s,id){return s.transactions.some(t=>t.account===id||t.to===id||t.card===id)||s.cards.some(c=>c.account===id)||s.goals.some(g=>g.account===id)||s.payrolls.some(p=>p.account===id)||s.recurring.some(r=>r.account===id||r.to===id||r.card===id)||(s.templates||[]).some(t=>t.account===id||t.to===id||t.card===id)||s.pending.some(p=>p.payments.some(x=>x.account===id))}
-export function validateBackup(input){
- const s=structuredClone(input);const fail=()=>{throw Error('Copia de seguridad incompatible o con datos incoherentes.')};if(!s||s.schema!==1)fail();if(s.revision!==undefined&&(!Number.isSafeInteger(s.revision)||s.revision<0))fail();
- if(s.templates===undefined)s.templates=[];if(Array.isArray(s.recurring))s.recurring=s.recurring.map(r=>({...r,mode:r.mode??'manual',effectiveFrom:r.effectiveFrom||r.start}));
+export function validateBackup(input){return validateState(structuredClone(input))}
+export function validateState(s){const fail=()=>{throw Error('Copia de seguridad incompatible o con datos incoherentes.')};if(!s||s.schema!==1)fail();if(s.revision!==undefined&&(!Number.isSafeInteger(s.revision)||s.revision<0))fail();
+ if(s.templates===undefined)s.templates=[];if(Array.isArray(s.recurring))s.recurring=s.recurring.map(r=>{if(!r||typeof r!=='object')fail();return {...r,mode:r.mode??'manual',effectiveFrom:r.effectiveFrom||r.start}});
  const arr=['accounts','cards','transactions','budgets','goals','payrolls','pending','recurring','templates','categories','closed'];if(arr.some(k=>!Array.isArray(s[k]))||!s.settings||typeof s.settings!=='object')fail();
  const unique=(list)=>list.every(x=>x&&typeof x.id==='string'&&x.id&&typeof x==='object')&&new Set(list.map(x=>x.id)).size===list.length;
  if(arr.slice(0,9).some(k=>!unique(s[k]))||!unique([...s.accounts,...s.cards])||s.categories.some(x=>typeof x!=='string'||!x.trim())||!s.categories.includes('Nómina')||!s.categories.includes('Otros ingresos'))fail();
@@ -195,6 +200,9 @@ export function validateBackup(input){
  try{s.recurring.forEach(r=>validateRule(s,r));s.templates.forEach(t=>validateTemplate(s,t))}catch{fail()}
  if(s.closed.some(m=>!validMonth(m))||!['light','dark','system'].includes(s.settings.theme))fail();
  if(s.settings.pin&&(!/^[a-f0-9]{32}$/.test(s.settings.pin.salt)||!/^[a-f0-9]{64}$/.test(s.settings.pin.hash)))fail();
+ // A conservative bound keeps every balance and reported aggregate in exact integer cents.
+ const magnitudes=[...s.accounts.map(a=>a.opening),...s.cards.filter(c=>c.type==='credit').map(c=>c.debt),...s.transactions.map(t=>t.amount),...s.budgets.map(b=>b.amount),...s.goals.flatMap(g=>[g.target,g.saved,g.monthly]),...s.payrolls.flatMap(p=>[...p.earnings,...p.deductions].map(x=>x.amount)),...s.pending.map(p=>p.amount)];
+ let total=0;for(const amount of magnitudes){total+=Math.abs(amount);if(!Number.isSafeInteger(total))fail()}
  return s;
 }
 export const palette=['#58677b','#7c8da4','#b3a28b','#9689ac','#73958f','#b08086','#838995','#9f9b7a'];

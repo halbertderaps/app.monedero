@@ -1,4 +1,4 @@
-# MONEDERO — v0.2.1 DEV
+# MONEDERO — v0.2.2 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, librerías externas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.2.1 DEV"
+git commit -m "MONEDERO v0.2.2 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -63,11 +63,23 @@ Todos los cálculos monetarios utilizan céntimos enteros. Los campos de dinero 
 
 ## Privacidad, uso y limitaciones
 
-IndexedDB almacena localmente el estado y los PDF. Los recursos de la app se almacenan en caché con un service worker. La aplicación no incorpora API bancaria, telemetría ni sincronización. No hay cifrado de datos en disco: el PIN (hash con PBKDF2 y sal) es solo un bloqueo de pantalla, no una caja fuerte. El bloqueo se aplica al arrancar y se puede activar manualmente; utiliza el bloqueo/cifrado nativo del dispositivo. No existe recuperación por correo. Las copias se exportan sin PIN para facilitar la restauración y no están cifradas. Guárdalas en lugar seguro.
+IndexedDB almacena localmente el estado y los PDF. Los recursos de la app se almacenan en una instantánea coherente por versión con un service worker. Si se instala una versión posterior, MONEDERO avisa para que actualices al terminar de editar; no te obliga a recargar un formulario abierto. La aplicación no incorpora API bancaria, telemetría ni sincronización. No hay cifrado de datos en disco: el PIN (hash con PBKDF2 y sal) es solo un bloqueo de pantalla, no una caja fuerte. El bloqueo se aplica al arrancar y se puede activar manualmente; utiliza el bloqueo/cifrado nativo del dispositivo. No existe recuperación por correo. Las copias se exportan sin PIN para facilitar la restauración y no están cifradas. Guárdalas en lugar seguro.
 
-Exporta una copia periódica y antes de actualizar/cambiar de dispositivo. El navegador puede eliminar datos por limpieza, modo privado, reinstalación o falta de espacio. La restauración reemplaza todos los datos actuales y desactiva el PIN importado. Un guardado desde una pestaña desactualizada se rechaza para evitar que sobrescriba cambios hechos en otra pestaña.
+Exporta una copia periódica y antes de actualizar/cambiar de dispositivo. En iPhone, si el navegador ofrece la opción de compartir archivos, puedes guardar el JSON mediante la hoja nativa de compartir. Comprueba que la instalación desde la pantalla de inicio conserva tus datos; según la versión y contexto del navegador, puede utilizar almacenamiento separado. Importa tu copia solo si hace falta y después de comprobar en qué instalación estás. El navegador puede eliminar datos por limpieza, modo privado, reinstalación o falta de espacio. La restauración reemplaza todos los datos actuales y desactiva el PIN importado. Un guardado desde una pestaña desactualizada se rechaza para evitar que sobrescriba cambios hechos en otra pestaña.
 
 La primera versión no importa extractos bancarios, no conecta con bancos, no procesa OCR de nóminas, no calcula intereses de financiación o cuotas de tarjetas automáticamente y no ejecuta transacciones reales. Los PDF se incorporan manualmente. Las recurrencias automáticas registran apuntes locales al abrir o recuperar la aplicación desbloqueada; no pueden ejecutarse si está cerrada ni ordenar operaciones bancarias. Las reglas anteriores a esta versión conservan el modo manual. Las coincidencias de fecha, tipo, cuentas e importe necesitan revisión para evitar dobles registros. El service worker utiliza recursos versionados para impedir mezclas de versiones. No borres los datos del sitio para actualizar: perderías los registros locales.
+
+
+## Gestos e iPhone
+
+- Pulsa MONEDERO para regresar a Inicio.
+- Desliza la cabecera hacia la izquierda/derecha para avanzar/retroceder el mes (Inicio, Historial, Presupuestos, Estadísticas) o año (Nóminas y resumen anual).
+- Desliza horizontalmente la franja de pestañas de Movimientos o Nóminas para avanzar/retroceder entre pestañas.
+- Desliza hacia la derecha desde cerca del borde izquierdo (18–42 píxeles desde el lateral, fuera de controles) para abrir Más. No se captura el gesto del sistema desde el borde exacto.
+- Desliza hacia abajo desde el tirador o cabecera de una ventana/menú para cerrarlo. Si hay cambios sin guardar, se pide confirmación. El guardado en curso no se puede interrumpir cerrando el formulario.
+- Al abrir una ventana o el menú, el contenido de fondo se fija; al cerrar, vuelve a su posición. La cabecera y el pie de la ventana se mantienen visibles y solo el contenido interior se desplaza.
+- Configuración → Acerca de MONEDERO indica si se está usando el modo independiente y si el trabajador de caché ha anunciado una instantánea preparada.
+- Permite completar la primera carga online y luego prueba una apertura en modo avión. No borres datos del sitio para forzar una actualización. Cuando aparezca «Nueva versión preparada», pulsa Actualizar cuando hayas terminado de editar; también puedes cerrar y volver a abrir la app.
 
 ## Pruebas
 
@@ -75,10 +87,12 @@ La primera versión no importa extractos bancarios, no conecta con bancos, no pr
 node --check app.mjs
 node --check core.mjs
 node --check db.mjs
+node --check mobile.mjs
+node --check sw.js
 node --test tests/*.test.mjs
 ```
 
-27 pruebas automatizadas de lógica financiera, formatos, recurrencias, plantillas, coherencia de caché y generación de pantallas. Las pruebas de navegador real (gestos, formularios, instalación, persistencia offline y compatibilidad móvil/WebKit) están pendientes de validación porque el navegador de ejecución no pudo abrir el servidor local.
+44 pruebas automatizadas de lógica financiera, flujo de formularios con datos ficticios, adaptador IndexedDB simulado, PIN, importación de datos, recurrencias, plantillas, gestos y caché offline simulada. Las pruebas de navegador real (gestos, formularios, instalación, persistencia offline y compatibilidad móvil/WebKit) están pendientes: los binarios de Chromium y WebKit no estaban instalados en el entorno de ejecución. El informe de auditoría está en AUDITORIA-0.2.2.md.
 
 ### Guion recomendado de validación DEV
 

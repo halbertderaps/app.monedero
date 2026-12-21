@@ -1,5 +1,14 @@
 # Historial de versiones
 
+## 0.2.2 DEV
+- Auditoría funcional: 44 pruebas automatizadas, incluidas reconciliación financiera, guardados concurrentes, PIN, flujos de formularios y gestos.
+- Bloqueo del desplazamiento de fondo en formularios y menú, con restauración de posición; cabecera y acciones fijas y contenido interior desplazable.
+- Gestos de periodo, pestañas, apertura del menú y cierre; confirmación para descartar cambios.
+- Optimización PWA instalada: áreas seguras, adaptación a teclado, exportación mediante compartir archivos si está disponible, estado offline y aviso de actualización sin recarga forzada.
+- Caché de instantánea completa y validada; conexión IndexedDB recuperable y escrituras con revisión atómica.
+- Comprobación de borradores antes de guardar, historial por bloques de 100 registros, optimización del patrimonio, límites de fechas y corrección de filas sugeridas de nómina vacías.
+- Esquema IndexedDB v1 y origen de datos intactos. Pendiente validación física en iPhone.
+
 ## 0.2.1 DEV
 - Alineación responsive de reglas recurrentes, tarjetas, indicadores, acciones, formularios, revisión de vencimientos e historial.
 - Botones de acción uniformes con etiquetas visibles, formularios sin columnas estrechas en móvil y fechas contenidas.

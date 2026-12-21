@@ -6,8 +6,8 @@ const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const root='https://example.test/app.monedero/';
 function harness(stale=false){
  const handlers={},store=new Map(),assets=new Map(),requests=[];let offline=false,skipped=false,claimed=false;
- for(const f of ['index.html','styles.css','app.mjs','core.mjs','db.mjs','manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','assets/hero.webp']){
-  const path=['styles.css','app.mjs','core.mjs','db.mjs'].includes(f)?f+'?v=021':f;
+ for(const f of ['index.html','styles.css','app.mjs','core.mjs','db.mjs','mobile.mjs','manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','assets/hero.webp']){
+  const path=['styles.css','app.mjs','core.mjs','db.mjs','mobile.mjs'].includes(f)?f+'?v=022':f;
   assets.set(root+path,stale&&f==='core.mjs'?"export const VERSION='0.1.1 DEV';":f.endsWith('.png')||f.endsWith('.webp')?'image':read(f));
  }
  const fetcher=async(req,opts)=>{requests.push([req.url||req,req.cache||opts?.cache]);if(offline)throw Error('offline');const data=assets.get(req.url||req);return data===undefined?new Response('not found',{status:404}):new Response(data)};
@@ -19,16 +19,29 @@ function harness(stale=false){
 test('snapshots de caché versionados: se instala la versión correcta y resiste desconexión',async()=>{
  const h=harness();await h.caches.open('monedero-v0.1.2-dev-1');await h.fire('install');assert.equal(h.skipped,true);assert.ok(h.requests.every(x=>x[1]==='reload'));
  await h.fire('activate');assert.equal(h.claimed,true);assert.equal(h.store.has('monedero-v0.1.2-dev-1'),false);
+ h.assets.set(root+'index.html','<html data-release="999">incomplete remote release</html>');
+ const onlineShell=await h.get({method:'GET',url:root,mode:'navigate'});assert.match(await onlineShell.text(),/data-release="022"/);
  h.offline();
- const core=await h.get(new Request(root+'core.mjs?v=021'));assert.match(await core.text(),/function moneyText/);
- const html=await h.get({method:'GET',url:root,mode:'navigate'});assert.match(await html.text(),/data-release="021"/);
+ const core=await h.get(new Request(root+'core.mjs?v=022'));assert.match(await core.text(),/function moneyText/);
+ const html=await h.get({method:'GET',url:root,mode:'navigate'});assert.match(await html.text(),/data-release="022"/);
  const old=await h.get(new Request(root+'core.mjs'));assert.equal(old,undefined);
 });
 test('no se activa una instalación con módulo contable de una versión anterior',async()=>{
- const h=harness(true);await h.caches.open('monedero-v0.1.2-dev-1');await assert.rejects(h.fire('install'),/distintas versiones/);assert.equal(h.skipped,false);assert.equal(h.store.has('monedero-v0.2.1-dev-021'),false);assert.equal(h.store.has('monedero-v0.1.2-dev-1'),true);
+ const h=harness(true);await h.caches.open('monedero-v0.1.2-dev-1');await assert.rejects(h.fire('install'),/distintas versiones/);assert.equal(h.skipped,false);assert.equal(h.store.has('monedero-v0.2.2-dev-022'),false);assert.equal(h.store.has('monedero-v0.1.2-dev-1'),true);
 });
 test('HTML y módulos ES comparten la etiqueta de versión; protección ante un core obsoleto',()=>{
- assert.match(read('index.html'),/app\.mjs\?v=021/);assert.match(read('index.html'),/styles\.css\?v=021/);
- assert.match(read('app.mjs'),/core\.mjs\?v=021/);assert.match(read('app.mjs'),/db\.mjs\?v=021/);
+ assert.match(read('index.html'),/app\.mjs\?v=022/);assert.match(read('index.html'),/styles\.css\?v=022/);
+ assert.match(read('app.mjs'),/core\.mjs\?v=022/);assert.match(read('app.mjs'),/db\.mjs\?v=022/);assert.match(read('app.mjs'),/mobile\.mjs\?v=022/);
  assert.match(read('app.mjs'),/C\.VERSION!==EXPECTED_RELEASE\|\|typeof C\.moneyText/);
+});
+
+test('un CSS o componente de gestos de una versión anterior impide la activación',async()=>{
+ for(const file of ['styles.css','mobile.mjs','db.mjs']){
+  const h=harness();await h.caches.open('monedero-v0.2.1-dev-021');h.assets.set(root+file+'?v=022','// RELEASE:021');
+  await assert.rejects(h.fire('install'),/distintas versiones/);assert.equal(h.skipped,false);assert.equal(h.store.has('monedero-v0.2.1-dev-021'),true);
+ }
+});
+test('el worker anuncia la versión verificada al cliente',async()=>{
+ const h=harness();await h.fire('install');let response;h.handlers.message({data:{type:'MONEDERO_RELEASE'},source:{postMessage(m){response=m}}});
+ assert.equal(response.version,'0.2.2 DEV');assert.equal(response.release,'022');
 });

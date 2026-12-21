@@ -1,15 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 test('las ocho pantallas generan contenido con datos ficticios y sin errores de ejecución',async()=>{
- const handlers={};const app={innerHTML:''};const meta={content:''};const toast={textContent:'',classList:{add(){},remove(){}}};
- const dialog={innerHTML:'',className:'',open:false,showModal(){this.open=true},close(){this.open=false}};
- const inputs={type:{value:'expense'},card:{value:''},account:{value:'bank'},mode:{value:'manual'},amount:{dataset:{},closest(){return null},setCustomValidity(){},removeAttribute(){}}};
+ const handlers={};const app={innerHTML:''};const meta={content:'',style:{}};const toast={textContent:'',classList:{add(){},remove(){}}};
+ const dialogEvents={};const dialog={innerHTML:'',className:'',open:false,showModal(){this.open=true},close(){this.open=false},addEventListener(type,fn){dialogEvents[type]=fn}};
+ const inputs={type:{value:'expense'},card:{value:''},account:{value:'bank'},mode:{value:'manual'},template:{value:''},limit:{disabled:false},debt:{disabled:false},pdf:{files:[]},amount:{dataset:{},closest(){return null},setCustomValidity(){},removeAttribute(){}}};
  const fieldMock={style:{},querySelector(){return {disabled:false}}};
- const modalForm={elements:inputs,dataset:{},querySelector(){return fieldMock}};
- globalThis.document={querySelector(q){return q==='#app'?app:q==='#toast'?toast:q==='#modal'?dialog:q==='#modal-form'?modalForm:meta},querySelectorAll(){return[]},documentElement:{dataset:{}},addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
- globalThis.window={addEventListener(){},scrollTo(){}};
+ const modalEvents={},submitButton={disabled:false},salaryRows=[];
+ const modalForm={elements:inputs,dataset:{},submission:{},querySelector(q){return q==='[type=submit]'?submitButton:fieldMock},querySelectorAll(q){return q==='#earnings .salary-row'?salaryRows:[]},addEventListener(type,fn){modalEvents[type]=fn}};
+ const NativeFormData=globalThis.FormData;globalThis.FormData=class{constructor(f){this.data=Object.entries(f.submission||{})}[Symbol.iterator](){return this.data[Symbol.iterator]()}};
+ const submit=async data=>{modalForm.submission=data;meta.textContent='';await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,false,meta.textContent||'El formulario debe cerrarse al guardar')};
+ const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'022'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
+ const body={style:{setProperty(k,v){styles.set(k,v)},removeProperty(k){styles.delete(k)}}};
+ globalThis.document={querySelector(q){return q==='#app'?app:q==='#toast'?toast:q==='#modal'?dialog:q==='#modal-form'?modalForm:meta},querySelectorAll(){return[]},documentElement:root,body,addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
+ globalThis.window={scrollY:240,addEventListener(){},scrollTo(o){restored.push(o.top)},confirm:()=>true};
  globalThis.matchMedia=()=>({matches:false,addEventListener(){}});
- globalThis.indexedDB={open(){const req={};queueMicrotask(()=>{req.result={transaction(){return {objectStore(){return {get(){const r={};queueMicrotask(()=>{r.result=undefined;r.onsuccess()});return r}}}}}};req.onsuccess()});return req}};
+ globalThis.indexedDB={open(){const req={};queueMicrotask(()=>{req.result={transaction(){const tx={objectStore(){return {get(){const r={};queueMicrotask(()=>{r.result=undefined;r.onsuccess();tx.oncomplete()});return r}}}};return tx}};req.onsuccess()});return req}};
  const ui=await import('../app.mjs');
  await new Promise(resolve=>setTimeout(resolve,10));
  assert.match(app.innerHTML,/Empieza por tus cuentas/);
@@ -47,14 +52,34 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  assert.equal((app.innerHTML.match(/class="schedule-actions rule-card-actions"/g)||[]).length,2);
  assert.match(app.innerHTML,/data-action="rec-history:r1"[^>]*>.*?Historial<\/button>/);
  assert.match(app.innerHTML,/data-action="rec-edit:r1"[^>]*>.*?Editar<\/button>/);
- await ui.handle('rec-edit:r1');assert.equal(dialog.className,'rule-dialog rule-edit-dialog');assert.match(dialog.innerHTML,/Fecha final/);assert.match(dialog.innerHTML,/Guardar regla/);
+ await ui.handle('rec-edit:r1');assert.equal(classes.has('overlay-locked'),true);assert.equal(styles.get('--locked-scroll-y'),'-240px');assert.match(dialog.innerHTML,/class="modal-scroll"/);assert.equal(dialog.className,'rule-dialog rule-edit-dialog');assert.match(dialog.innerHTML,/Fecha final/);assert.match(dialog.innerHTML,/Guardar regla/);
+ modalEvents.input();window.confirm=()=>false;await ui.handle('modal-close');assert.equal(dialog.open,true);assert.equal(classes.has('overlay-locked'),true);
+ dialogEvents.cancel({preventDefault(){}});assert.equal(dialog.open,true);
+ window.confirm=()=>true;await ui.handle('modal-close');assert.equal(dialog.open,false);assert.equal(classes.has('overlay-locked'),false);
+ 
  await ui.handle('rec-history:r1');assert.equal(dialog.className,'rule-dialog rule-history-dialog');assert.match(dialog.innerHTML,/Historial · Aportación mensual a vivienda/);assert.doesNotMatch(dialog.innerHTML,/Cancelar<\/button>/);
  await ui.handle('rec-review:r1');assert.equal(dialog.className,'rule-dialog rule-review-dialog');assert.match(dialog.innerHTML,/No hay vencimientos pendientes/);
  await ui.handle('rec-toggle:r1');assert.equal(dialog.className,'rule-dialog rule-confirm-dialog');assert.match(dialog.innerHTML,/Pausar regla/);
- await ui.handle('modal-close');
+ await ui.handle('modal-close');assert.equal(classes.has('overlay-locked'),false);assert.equal(restored.at(-1),240);
+ await ui.handle('drawer');assert.equal(classes.has('overlay-locked'),true);await ui.handle('drawer-close');assert.equal(classes.has('overlay-locked'),false);
  
  await ui.handle('move-tab:templates');assert.match(app.innerHTML,/Plantillas de movimientos/);assert.match(app.innerHTML,/Compra semanal/);
  await ui.handle('move-tab:history');assert.match(app.innerHTML,/Historial de movimientos/);assert.match(app.innerHTML,/mobile-transactions/);
  await ui.handle('nav:payroll');assert.match(app.innerHTML,/mobile-payroll/);await ui.handle('pay-tab:pending');assert.match(app.innerHTML,/Juicios/);await ui.handle('pay-tab:year');assert.match(app.innerHTML,/Desglose de conceptos/);
- await ui.handle('demo-exit');assert.match(app.innerHTML,/Empieza por tus cuentas/);
+ // Exercise actual form submit handlers against the isolated fictitious ledger.
+ const C=await import('../core.mjs');const date=C.today();
+ await ui.handle('nav:accounts');await ui.handle('account-new');await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
+ await ui.handle('card-new');await submit({name:'Tarjeta auditada',type:'credit',account:'bank',last4:'1111',color:'#58677b',limit:'500',debt:'0'});assert.match(app.innerHTML,/Tarjeta auditada/);
+ await ui.handle('move-tab:history');await ui.handle('tx-new');await submit({description:'Gasto auditado',type:'expense',date,amount:'12,34',account:'bank',category:'Otros',card:'',notes:''});assert.match(app.innerHTML,/Gasto auditado/);
+ await ui.handle('move-tab:recurring');await ui.handle('rec-new');await submit({description:'Traspaso auditado',type:'transfer',date,amount:'7,89',account:'bank',to:'save',category:'',card:'',notes:'',frequency:'monthly',end:'',mode:'auto',active:'true'});assert.match(app.innerHTML,/Traspaso auditado/);
+ await ui.handle('move-tab:history');assert.match(app.innerHTML,/Traspaso auditado/);
+ await ui.handle('move-tab:templates');await ui.handle('tpl-new');await submit({description:'Plantilla auditada',type:'expense',amount:'0',account:'bank',category:'Otros',card:'',notes:''});assert.match(app.innerHTML,/Plantilla auditada/);
+ await ui.handle('nav:budgets');await ui.handle('budget-new');await submit({month:C.monthNow(),category:'Otros',amount:'321,00'});assert.match(app.innerHTML,/321,00/);
+ await ui.handle('nav:goals');await ui.handle('goal-new');await submit({name:'Objetivo auditado',target:'5000',saved:'1200',account:'',monthly:'100',deadline:'',color:'#58677b'});assert.match(app.innerHTML,/Objetivo auditado/);
+ await ui.handle('nav:payroll');await ui.handle('pay-tab:salary');await ui.handle('pay-new');salaryRows.push({dataset:{suggested:''},querySelector(q){return {value:q==='.line-name'?'Sueldo auditado':'1000,00'}}});
+ await submit({period:C.monthNow(),date,kind:'extra',account:'bank',notes:'Prueba'});assert.match(app.innerHTML,/extra/);
+ await ui.handle('pay-tab:pending');await ui.handle('pending-new');await submit({description:'Pendiente auditado',date,amount:'100,00',notes:''});assert.match(app.innerHTML,/Pendiente auditado/);
+ await ui.handle('pending-pay:pe1');await submit({amount:'12,00',date,account:'bank'});assert.match(app.innerHTML,/Cobro parcial/);
+ await ui.handle('nav:settings');await ui.handle('category-new');await submit({name:'Categoría auditada'});assert.match(app.innerHTML,/Categoría auditada/);
+ await ui.handle('demo-exit');assert.match(app.innerHTML,/Empieza por tus cuentas/);globalThis.FormData=NativeFormData;
 });
