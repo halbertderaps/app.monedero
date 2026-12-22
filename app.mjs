@@ -1,14 +1,14 @@
-import * as C from './core.mjs?v=050';
-import {read,write,pinHash,salt} from './db.mjs?v=050';
-import {classifySwipe,stepTab,createScrollLock,standalone,isAppleMobile,canScrollInDirection} from './mobile.mjs?v=050';
-import * as P from './payroll.mjs?v=050';
+import * as C from './core.mjs?v=051';
+import {read,write,pinHash,salt} from './db.mjs?v=051';
+import {classifySwipe,stepTab,createScrollLock,standalone,isAppleMobile,canScrollInDirection} from './mobile.mjs?v=051';
+import * as P from './payroll.mjs?v=051';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const moneyInput=n=>(n??0)/100;
 const safeColor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#58677b';
 const svgPaths={grip:'<circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>',star:'<path d="m12 3 2.8 5.7 6.3.9-4.5 4.4 1.1 6.2-5.7-3-5.7 3 1.1-6.2-4.5-4.4 6.3-.9z"/>',template:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pause:'<path d="M8 5h3v14H8zM15 5h3v14h-3z"/>',play:'<path d="m8 5 12 7-12 7z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/>',moon:'<path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/>',home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 8V5a2 2 0 0 1 2-2h13M16 11h5v5h-5a2.5 2.5 0 0 1 0-5z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',bank:'<path d="m3 9 9-6 9 6v2H3zm2 2v7m5-7v7m4-7v7m5-7v7M3 21h18M3 18h18"/>',card:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',pie:'<path d="M12 3v9h9A9 9 0 0 0 12 3z"/><path d="M9 3.5A9 9 0 1 0 20.5 15H9z"/>',salary:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m9 3-.8 2.6-2 .9-2.5-.8L2 9l2 1.8v2.4L2 15l1.7 3.3 2.5-.8 2 .9L9 21h6l.8-2.6 2-.9 2.5.8L22 15l-2-1.8v-2.4L22 9l-1.7-3.3-2.5.8-2-.9L15 3z"/>',plus:'<path d="M12 5v14M5 12h14"/>',left:'<path d="m15 6-6 6 6 6"/>',right:'<path d="m9 6 6 6-6 6"/>',up:'<path d="M7 17 17 7M7 7h10v10"/>',down:'<path d="M7 7 17 17m0-10v10H7"/>',swap:'<path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/>',trend:'<path d="m3 17 6-6 4 4 8-10m-5 0h5v5"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',eyeoff:'<path d="m3 3 18 18M10 5.2c.7-.1 1.3-.2 2-.2 6 0 10 7 10 7a19 19 0 0 1-3.1 3.8M6.5 6.5C3.7 8.6 2 12 2 12s4 7 10 7c1.8 0 3.4-.5 4.8-1.3"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',edit:'<path d="m14 4 6 6M4 20l5-1L21 7l-4-4L5 15z"/>',trash:'<path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',download:'<path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/>',repeat:'<path d="M4 12V7a2 2 0 0 1 2-2h13m-4-4 4 4-4 4M20 12v5a2 2 0 0 1-2 2H5m4-4-4 4 4 4"/>',check:'<path d="m5 12 4 4L19 6"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.2 1.8c-1.7 1.2-1.7 1.7-1.7 3M12 17h.01"/>'};
 const ico=(name)=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(svgPaths[name]||svgPaths.wallet)+'</svg>';
-const EXPECTED_RELEASE='0.5.0 DEV';
+const EXPECTED_RELEASE='0.5.1 DEV';
 let real=C.empty(),s=real,demoMode=false,locked=false,page='home',moveTab='history',month=C.monthNow(),tab='salary',filter={q:'',type:'',account:'',category:'',period:'selected'},toastTimer,drawer=false,saveBusy=false,installEvent=null;
 let payYear=null,payMonthFocus=null;
 let modalDirty=false,modalSaving=false,ready=false,txLimit=100,lastDay=C.today(),lastResume=0,resumeBusy=false,updateReady=false,offlineReady=false,recoveryData=null,pwaRegistration=null,lastUpdateCheck=0;
@@ -171,7 +171,27 @@ function reviewRule(id){
  const r=rules().find(x=>x.id===id);if(!r)return;
  const {due,err}=dueInfo(r);if(err){toast(err);return}
  const normal=due.filter(x=>!x.duplicate).length;
- modal('Revisar vencimientos · '+r.description,'<div class="review-summary"><strong>'+due.length+' pendientes</strong><p class="muted smalltext">Importe por vencimiento: '+esc(value(r.amount))+'</p></div>'+(due.length?'<div class="due-list">'+due.slice(0,100).map(d=>'<div class="due-row rule-review-row"><div class="list-main"><strong>'+esc(formatDate(d.date))+'</strong><small>'+esc(d.duplicate?'Posible duplicado · comprueba el historial':'Vencimiento pendiente')+'</small></div><div class="actions rule-review-actions">'+btn('Registrar','rec-one:'+r.id+':'+d.date,'check','small')+btn('Omitir','rec-skip:'+r.id+':'+d.date,'','small')+'</div></div>').join('')+'</div>':'<p class="muted">No hay vencimientos pendientes.</p>')+(due.length>100?'<p class="noted">Se muestran los primeros 100. Puedes registrar juntos los vencimientos sin coincidencias.</p>':'')+'<p class="form-hint">Si ya registraste el mismo movimiento, pulsa Omitir. Una coincidencia nunca se registra automáticamente sin confirmación.</p>',async()=>{if(normal){let n=0;await change(x=>{n=C.applyRecurring(x,id)},'');toast(n+' movimientos registrados')}},normal?'Registrar '+normal+' sin coincidencia':'Cerrar','rule-review-dialog');
+ modal('Revisar vencimientos · '+r.description,'<div class="review-summary"><strong>'+due.length+' pendientes</strong><p class="muted smalltext">Importe previsto: '+esc(value(r.amount))+'</p></div>'+(due.length?'<div class="due-list">'+due.slice(0,100).map(d=>'<div class="due-row rule-review-row"><div class="list-main"><strong>'+esc(formatDate(d.date))+'</strong><small>'+esc(value(r.amount))+' · '+esc(d.duplicate?'Posible duplicado · comprueba el historial':'Vencimiento pendiente')+'</small></div><div class="actions rule-review-actions">'+btn('Registrar','rec-one:'+r.id+':'+d.date,'check','primary small')+btn('Editar','rec-edit-one:'+r.id+':'+d.date,'edit','small')+btn('Omitir','rec-skip:'+r.id+':'+d.date,'','small')+'</div></div>').join('')+'</div>':'<p class="muted">No hay vencimientos pendientes.</p>')+(due.length>100?'<p class="noted">Se muestran los primeros 100. Puedes registrar juntos los vencimientos sin coincidencias.</p>':'')+'<p class="form-hint">Edita un vencimiento si el importe ha cambiado. Solo se modificará ese movimiento; la regla seguirá igual. Si ya lo registraste, omítelo.</p>',async()=>{if(normal){let n=0;await change(x=>{n=C.applyRecurring(x,id)},'');toast(n+' movimientos registrados')}},normal?'Registrar '+normal+' sin coincidencia':'Cerrar','rule-review-dialog');
+}
+function reviewRemaining(id){const r=rules().find(x=>x.id===id);if(!r||!dueInfo(r).due.length)return false;reviewRule(id);return true}
+function editRecurringOccurrence(id,date){
+ const r=rules().find(x=>x.id===id);
+ if(!r||!dueInfo(r).due.some(x=>x.date===date)){toast('Este vencimiento ya no está pendiente.');return}
+ const duplicateCopy='Existe un movimiento con la misma fecha, cuenta e importe. Confirma la coincidencia solo si son dos operaciones diferentes.';
+ const f=modal('Editar vencimiento','<div class="occurrence-context"><div><small>'+esc(C.moves[r.type])+' · '+esc(formatDate(date))+'</small><strong>'+esc(r.description)+'</strong><span>'+esc(routeText(r))+'</span></div><div class="occurrence-original"><small>Previsto</small><strong>'+esc(value(r.amount))+'</strong></div></div><div class="form-grid occurrence-form">'+field('Importe real (€)',amount('amount',r.amount,'required '+(r.type==='adjustment'?'':'min="0.01"')),true)+field('Concepto',input('description',r.description,'text','required maxlength="160"'),true)+field('Notas (opcional)',textArea('notes',r.notes),true)+'</div><div class="occurrence-warning" id="occurrence-warning" hidden><p>'+esc(duplicateCopy)+'</p><label class="save-template"><input type="checkbox" name="confirmDuplicate"><span>Confirmo que es un movimiento distinto</span></label></div><p class="form-hint">Se registra únicamente este vencimiento. No se modifica la regla, su importe previsto ni las fechas de los demás meses.</p><div class="occurrence-back">'+btn('Volver a vencimientos','rec-back:'+id,'left','small ghost')+'</div>',async d=>{
+  const overrides={amount:C.cents(d.amount),description:requireText(d.description),notes:d.notes||''};
+  let recorded=false;
+  await change(x=>{recorded=C.applyRecurringDate(x,id,date,d.confirmDuplicate==='on',C.today(),overrides)},'');
+  toast(recorded?'Vencimiento editado y registrado':'El vencimiento ya estaba resuelto');
+ },'Registrar importe real','rule-occurrence-dialog',()=>reviewRemaining(id));
+ const refresh=()=>{
+  const warning=f.querySelector('#occurrence-warning'),check=f.elements.confirmDuplicate;
+  if(!warning||!check)return;
+  check.checked=false;
+  try{const p=C.previewRecurringDate(s,id,date,{amount:C.cents(f.elements.amount.value)});warning.hidden=!p.duplicate;check.disabled=!p.duplicate}catch{warning.hidden=true;check.disabled=true}
+ };
+ f.addEventListener('input',e=>{if(e.target.name==='amount')refresh()});
+ refresh();
 }
 function ruleHistory(id){const r=rules().find(x=>x.id===id);if(!r)return;const tx=s.transactions.filter(t=>t.origin==='recurring'&&t.originId===id).sort((a,b)=>b.date.localeCompare(a.date));modal('Historial · '+r.description,'<div class="review-summary"><strong>'+tx.length+' registrados</strong><p class="muted smalltext">'+(r.skipped||[]).length+' omitidos</p></div>'+(tx.length?'<div class="rule-history-list">'+tx.slice(0,100).map(txRow).join('')+'</div>':'<p class="muted">Todavía no hay movimientos generados.</p>')+(tx.length>100?'<p class="noted">Últimos 100 movimientos.</p>':'')+(r.skipped?.length?'<h3 class="section-title">Fechas omitidas</h3><div class="chips">'+r.skipped.slice(-30).reverse().map(d=>'<span class="tag">'+esc(formatDate(d))+'</span>').join('')+'</div>':''),async()=>{},'Cerrar','rule-history-dialog')}
 function forecastCard(a){
@@ -276,7 +296,7 @@ function setMoneyMin(el,min){
  el.setCustomValidity('');el.removeAttribute('aria-invalid');
 }
 const color=(n)=>input('color',safeColor(n),'color');
-function modal(title,body,save,label='Guardar',variant=''){
+function modal(title,body,save,label='Guardar',variant='',afterSave=null){
  const d=$('#modal');
  if(modalSaving)throw Error('Espera a que termine el guardado.');
  modalDirty=false;d.className=variant?'rule-dialog '+variant:'';
@@ -292,7 +312,7 @@ function modal(title,body,save,label='Guardar',variant=''){
   const closeButtons=d.querySelectorAll?.('[data-action="modal-close"]')||[];for(const b of closeButtons)b.disabled=true;
   try{
    for(const el of f.querySelectorAll('[data-money]')){if(!validateMoneyField(el,true)){el.reportValidity();el.focus();throw Error(el.validationMessage)}}
-   await save(Object.fromEntries(new FormData(f)),f);closeModal(true);
+   await save(Object.fromEntries(new FormData(f)),f);if(afterSave){modalSaving=false;if(!afterSave())closeModal(true)}else closeModal(true);
   }catch(err){const error=$('#form-error');if(error){error.textContent=err.message||'No se pudo guardar.';error.scrollIntoView?.({block:'nearest',behavior:'smooth'})}}
   finally{modalSaving=false;submit.disabled=false;for(const b of closeButtons)b.disabled=false;if(ready&&!d.open)queueMicrotask(()=>resumeApp())}
  };
@@ -378,7 +398,7 @@ function payForm(p){let attachment=p?.attachment||null,parsed=null,source=p?.sou
   try{
    if(file&&file.size>10*1024*1024)throw Error('El PDF supera los 10 MB.');
    const bytes=file?await file.arrayBuffer():Uint8Array.from(atob(attachment.data.split(',')[1]),c=>c.charCodeAt(0));
-   const lib=await import('./pdf-reader.mjs?v=050');const result=await lib.inspectPayrollPDF(bytes);
+   const lib=await import('./pdf-reader.mjs?v=051');const result=await lib.inspectPayrollPDF(bytes);
    if($('#modal-form')!==f||!$('#modal')?.open||generation!==pdfGeneration)return;
    parsed=result;const occupied=[...f.querySelectorAll('#earnings .line-amt, #deductions .line-amt, #employer .line-amt')].some(x=>x.value.trim());
    if(result.canApply&&auto&&!p&&!occupied){applyParsed(result);out.innerHTML=preview(result)+'<p class="pdf-applied">Conceptos cargados. Revisa antes de guardar.</p>'}
@@ -412,7 +432,7 @@ function payrollImportForm(){
 function pendingForm(p){modal(p?'Editar retribución':'Nueva retribución pendiente','<div class="form-grid">'+field('Concepto',input('description',p?.description,'text','required maxlength="120"'),true)+field('Fecha de referencia',input('date',p?.date||C.today(),'date','required'))+field('Importe esperado (€)',amount('amount',p?.amount,'required min="0.01"'))+field('Notas',textArea('notes',p?.notes),true)+'<p class="form-hint full">Registra el importe previsto (preferiblemente neto si lo conoces). No afecta a tus saldos hasta registrar un cobro con cuenta vinculada.</p></div>',async d=>{const a=positive(d.amount);if(p&&a<C.sum(p.payments,z=>z.amount))throw Error('El importe no puede ser inferior a lo ya cobrado.');const obj={id:p?.id||C.uid(),description:requireText(d.description),date:d.date,amount:a,notes:d.notes,payments:p?.payments||[]};await change(x=>{x.pending=x.pending.filter(y=>y.id!==obj.id).concat(obj)})})}
 function pendingPay(p){const left=p.amount-C.sum(p.payments,x=>x.amount);modal('Registrar cobro','<div class="form-grid">'+field('Concepto','<strong>'+esc(p.description)+'</strong>',true)+field('Importe cobrado (€)',amount('amount',left,'required min="0.01" max="'+moneyInput(left)+'"'))+field('Fecha',input('date',C.today(),'date','required max="'+C.today()+'"'))+field('Cuenta (opcional)',select('account',accOptions('',true)),true)+'<p class="form-hint full">Sin vincular: marca como cobrado sin crear ingreso, por ejemplo si ya está incluido en tu nómina.</p></div>',async d=>change(x=>C.settlePending(x,p.id,positive(d.amount),d.date,d.account)))}
 function categoryForm(old){modal(old?'Editar categoría':'Nueva categoría','<div class="form-grid">'+field('Nombre',input('name',old,'text','required maxlength="60"'),true)+(old?'<div class="full">'+btn('Eliminar categoría','category-del:'+encodeURIComponent(old),'trash','small danger')+'</div>':'')+'</div>',async d=>{const name=requireText(d.name);if(s.categories.some(c=>c.toLowerCase()===name.toLowerCase()&&c!==old))throw Error('La categoría ya existe.');await change(x=>{if(old){x.categories=x.categories.map(c=>c===old?name:c);x.transactions.forEach(t=>{if(t.category===old)t.category=name});x.budgets.forEach(b=>{if(b.category===old)b.category=name});x.recurring.forEach(r=>{if(r.category===old)r.category=name});x.templates.forEach(t=>{if(t.category===old)t.category=name})}else x.categories.push(name)})})}
-function confirmAction(title,copy,fn,label='Eliminar',variant=''){modal(title,'<p class="smalltext" style="line-height:1.6">'+esc(copy)+'</p>',fn,label,variant)}
+function confirmAction(title,copy,fn,label='Eliminar',variant='',afterSave=null){modal(title,'<p class="smalltext" style="line-height:1.6">'+esc(copy)+'</p>',fn,label,variant,afterSave)}
 async function download(name,data,type){
  const blob=new Blob([data],{type});
  if((apple()||installed())&&typeof File==='function'&&navigator.share&&navigator.canShare){
@@ -476,10 +496,12 @@ async function handle(action,e){const [op,id,id2]=action.split(':');if(modalSavi
  case 'rec-del':confirmAction('Eliminar regla','Los movimientos ya generados se conservan.',()=>change(x=>{x.recurring=x.recurring.filter(r=>r.id!==id)}),'Eliminar','rule-confirm-dialog');break;
  case 'rec-toggle':{const r=rules().find(x=>x.id===id);if(!r)break;if(r.active){confirmAction('Pausar regla','No se registrarán nuevos vencimientos mientras esté pausada.',()=>change(x=>{x.recurring.find(v=>v.id===id).active=false},'Regla pausada'),'Pausar','rule-confirm-dialog')}else{confirmAction('Reanudar regla','La programación continuará desde hoy; no se recuperarán los vencimientos del periodo de pausa.',()=>change(x=>{const p=x.recurring.find(v=>v.id===id);const next=C.saveRule(x,{...p,active:true},p);if(next.mode==='auto')C.applyRecurring(x,id)},'Regla reanudada'),'Reanudar','rule-confirm-dialog')}break}
  case 'rec-review':reviewRule(id);break;
+ case 'rec-edit-one':editRecurringOccurrence(id,id2);break;
+ case 'rec-back':if(!modalDirty||window.confirm?.('¿Volver sin registrar los cambios?'))reviewRule(id);break;
  case 'rec-history':ruleHistory(id);break;
  case 'rec-apply':{let n=0;await change(x=>{n=C.applyRecurring(x,id)},'');toast(n?n+' movimientos registrados':'No hay movimientos nuevos sin coincidencias');break}
- case 'rec-one':{const r=rules().find(x=>x.id===id),d=r&&dueInfo(r).due.find(x=>x.date===id2);if(!d)break;const perform=async()=>{await change(x=>{C.applyRecurringDate(x,id,id2,!!d.duplicate)},'Vencimiento registrado')};confirmAction(d.duplicate?'Confirmar posible duplicado':'Registrar vencimiento',d.duplicate?'Ya existe un movimiento con la misma fecha, cuenta e importe. Confirma solo si son dos operaciones distintas.':'Se registrará el vencimiento del '+formatDate(id2)+'.',perform,'Registrar','rule-confirm-dialog');break}
- case 'rec-skip':confirmAction('Omitir vencimiento','No se creará el movimiento de '+formatDate(id2)+'. Úsalo si ya está registrado o no corresponde.',()=>change(x=>C.skipRecurring(x,id,id2),'Vencimiento omitido'),'Omitir','rule-confirm-dialog');break;
+ case 'rec-one':{const r=rules().find(x=>x.id===id),d=r&&dueInfo(r).due.find(x=>x.date===id2);if(!d)break;const perform=async()=>{await change(x=>{C.applyRecurringDate(x,id,id2,!!d.duplicate)},'Vencimiento registrado')};confirmAction(d.duplicate?'Confirmar posible duplicado':'Registrar vencimiento',d.duplicate?'Ya existe un movimiento con la misma fecha, cuenta e importe. Confirma solo si son dos operaciones distintas.':'Se registrará el vencimiento del '+formatDate(id2)+'.',perform,'Registrar','rule-confirm-dialog',()=>reviewRemaining(id));break}
+ case 'rec-skip':confirmAction('Omitir vencimiento','No se creará el movimiento de '+formatDate(id2)+'. Úsalo si ya está registrado o no corresponde.',()=>change(x=>C.skipRecurring(x,id,id2),'Vencimiento omitido'),'Omitir','rule-confirm-dialog',()=>reviewRemaining(id));break;
  case 'tpl-new':txForm({},false,true);break;
  case 'tpl-edit':txForm(templates().find(x=>x.id===id),false,true);break;
  case 'tpl-use':{const t=templates().find(x=>x.id===id);if(t)txForm(C.templateDraft(t));break}

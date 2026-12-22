@@ -1,4 +1,4 @@
-# MONEDERO — v0.5.0 DEV
+# MONEDERO — v0.5.1 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.5.0 DEV"
+git commit -m "MONEDERO v0.5.1 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -150,3 +150,12 @@ El ZIP de código no incluye nóminas ni registros personales. El fichero de imp
 
 En Nóminas → Importar historial, selecciona el JSON privado v2, que se entrega por separado. Los meses ya registrados se omiten, no se crean movimientos y no se cambia ningún saldo. Si ya tenías enero de 2021 a noviembre de 2026 importados, se mantendrán y la clasificación errónea se corregirá al abrir/guardar. Revisa las nóminas ya existentes antes de reemplazarlas manualmente; el importador no sustituye registros.
 No subir el JSON, los PDF u hojas de nóminas a GitHub.
+
+
+## Novedades 0.5.1 DEV
+
+- Reglas recurrentes en modo revisión: Registrar, Editar u Omitir cada vencimiento. El editor permite importe real, concepto y notas; conserva fecha, tipo, cuenta, tarjeta, categoría, destino e identificador del vencimiento.
+- El botón Registrar importe real contabiliza únicamente el vencimiento editado. No cambia la regla y no se vuelve a crear al reabrir la aplicación. La comprobación de coincidencias se realiza con el importe real.
+- Tras registrar, editar u omitir, vuelve a la lista de vencimientos si aún quedan pendientes. Los ajustes y traspasos se mantienen en el motor contable habitual.
+- Las reglas en automático mantienen su comportamiento. Para facturas variables, configura «Revisar antes de registrar».
+- 71 pruebas automatizadas superadas. Pendiente validación visual en Safari/iPhone.

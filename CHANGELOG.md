@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## 0.5.1 DEV
+- Edición individual de vencimientos recurrentes antes de registrar, conservando el identificador de la ocurrencia y la regla original.
+- Importe, concepto y notas editables; conciliación de coincidencias con los valores finales y revisión continua de pendientes.
+- 71 pruebas automatizadas superadas. Pendiente comprobación visual en iPhone.
+
 ## 0.5.0 DEV
 - Observatorio salarial con ingresos bruto/neto por mes, selector anual, desglose de retenciones y comparación entre años.
 - Migración conservadora de retenciones históricas mal identificadas como IRPF; importación v2 privada sin duplicados ni cambios de saldo.

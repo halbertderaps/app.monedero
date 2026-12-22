@@ -1,4 +1,4 @@
-export const VERSION='0.5.0 DEV';
+export const VERSION='0.5.1 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -213,12 +213,30 @@ export function nextRecurring(r,after=today()){
  const start=[from,r.start,r.effectiveFrom||r.start].sort().at(-1),until=utcDay(start)+370*dayMs>utcDay('9999-12-31')?'9999-12-31':plusDays(start,370);
  return dueDates(r,until,start)[0]||null;
 }
-export function applyRecurringDate(s,id,date,allowDuplicate=false,until=today()){
+// A single occurrence can be edited without changing its schedule or stable identity.
+// Date, route, category, card and type remain anchored to the source rule.
+export function previewRecurringDate(s,id,date,overrides={},until=today()){
  const r=s.recurring.find(x=>x.id===id);if(!r?.active)throw Error('La regla está pausada o no existe.');
  if(!validDate(date)||date>until||!dueDates(r,date,date).includes(date))throw Error('El vencimiento no es válido o aún no ha llegado.');
- const t=recurringTx(r,date);if(s.transactions.some(x=>x.id===t.id)||(r.skipped||[]).includes(date))return false;
- if(!allowDuplicate&&s.transactions.some(x=>txKey(x)===txKey(t)))throw Error('Ya existe un movimiento coincidente. Revisa si corresponde a este vencimiento.');
- validateTx(s,t);s.transactions.push(t);return true;
+ const t=recurringTx(r,date);
+ if(s.transactions.some(x=>x.id===t.id)||(r.skipped||[]).includes(date))return {processed:true,duplicate:false,transaction:t};
+ if(Object.hasOwn(overrides,'amount'))t.amount=overrides.amount;
+ if(Object.hasOwn(overrides,'description')){
+  if(typeof overrides.description!=='string'||!overrides.description.trim()||overrides.description.trim().length>160)throw Error('Escribe un concepto válido (máximo 160 caracteres).');
+  t.description=overrides.description.trim();
+ }
+ if(Object.hasOwn(overrides,'notes')){
+  if(typeof overrides.notes!=='string'||overrides.notes.length>2000)throw Error('Las notas son demasiado largas.');
+  t.notes=overrides.notes;
+ }
+ validateTx(s,t);
+ return {processed:false,duplicate:s.transactions.some(x=>txKey(x)===txKey(t)),transaction:t};
+}
+export function applyRecurringDate(s,id,date,allowDuplicate=false,until=today(),overrides={}){
+ const {processed,duplicate,transaction}=previewRecurringDate(s,id,date,overrides,until);
+ if(processed)return false;
+ if(!allowDuplicate&&duplicate)throw Error('Ya existe un movimiento coincidente. Revisa si corresponde a este vencimiento.');
+ s.transactions.push(transaction);return true;
 }
 export function applyRecurring(s,id,until=today()){
  const r=s.recurring.find(x=>x.id===id);if(!r?.active)return 0;
