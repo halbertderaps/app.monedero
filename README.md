@@ -1,4 +1,4 @@
-# MONEDERO — v0.5.1 DEV
+# MONEDERO — v0.6.0 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.5.1 DEV"
+git commit -m "MONEDERO v0.6.0 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -159,3 +159,15 @@ No subir el JSON, los PDF u hojas de nóminas a GitHub.
 - Tras registrar, editar u omitir, vuelve a la lista de vencimientos si aún quedan pendientes. Los ajustes y traspasos se mantienen en el motor contable habitual.
 - Las reglas en automático mantienen su comportamiento. Para facturas variables, configura «Revisar antes de registrar».
 - 71 pruebas automatizadas superadas. Pendiente validación visual en Safari/iPhone.
+
+## Novedades 0.6.0 DEV
+
+- **Programados:** sección roja «Por revisar» arriba de las reglas normales, ordenada por primer vencimiento pendiente. Contador de vencimientos, acceso directo a registrar, editar u omitir el más antiguo, y revisión del resto. Las reglas pasan a la sección normal al resolver sus vencimientos.
+- **Compartidos:** Movimientos → Compartidos, o marca «Gasto compartido» al crear/editar un gasto ordinario. Introduce el total, la cuenta/tarjeta y las personas, reparto igualitario (incluyéndote) o cuotas personalizadas. La diferencia es tu parte. Se distribuyen céntimos exactos y los participantes pueden guardarse como contactos locales.
+- Para un cobro, abre el reparto y elige «Registrar cobro» (nuevo abono, cuenta y fecha) o «Vincular ingreso» (reclasifica un ingreso existente sin duplicar saldo). Admite cobros parciales, anulación, edición de cuotas y seguimiento de importes pendientes. Las cuotas no pueden quedar por debajo de lo recibido/asumido.
+- Contabilidad: gasto de 120 € repartido entre cuatro personas = cargo real 120 €, gasto personal 30 €, 90 € por cobrar. Los derechos de cobro se incluyen por su valor nominal en el patrimonio, separados del dinero disponible. Los reembolsos reducen esos derechos y aumentan el saldo, sin inflar ingresos ni ahorro. Si asumes una deuda pendiente, se imputa como gasto de la fecha en que la asumes. Las liquidaciones de tarjetas siguen siendo traspasos. Los cálculos históricos se ajustan si editas un reparto.
+- «Desvincular reparto» conserva todos los movimientos como ordinarios; borrar el gasto exige anular o desvincular primero sus cobros. Anular un cobro vinculado a un ingreso previo conserva el ingreso original. El CSV identifica gastos compartidos y reembolsos y exporta sus importes de caja, no las cuotas personales.
+- Tarjeta opcional «Gastos compartidos · por cobrar» en Personalizar inicio; resumen separado en Cuentas. Modo claro/oscuro y animaciones que respetan reducción de movimiento.
+- Migración local compatible con copias v1 anteriores; los gastos existentes no cambian de tipo salvo conversión expresa. Las copias JSON incluyen repartos, cobros y contactos. Los datos no se envían a terceros.
+- No conecta con Bizum o bancos, no solicita pagos ni detecta cobros reales de forma automática. Este módulo registra gastos adelantados por ti; no gestiona deudas tuyas frente a otra persona.
+- 81 pruebas automatizadas superadas, incluido flujo simulado de reparto y cobro. Pendiente validación visual y física en Safari/iPhone.

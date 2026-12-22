@@ -9,7 +9,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  const modalForm={elements:inputs,dataset:{},submission:{},querySelector(q){return q==='[type=submit]'?submitButton:fieldMock},querySelectorAll(q){return q==='#earnings .salary-row'?salaryRows:[]},addEventListener(type,fn){modalEvents[type]=fn}};
  const NativeFormData=globalThis.FormData;globalThis.FormData=class{constructor(f){this.data=Object.entries(f.submission||{})}[Symbol.iterator](){return this.data[Symbol.iterator]()}};
  const submit=async data=>{modalForm.submission=data;meta.textContent='';await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,false,meta.textContent||'El formulario debe cerrarse al guardar')};
- const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'051'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
+ const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'060'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
  const body={style:{setProperty(k,v){styles.set(k,v)},removeProperty(k){styles.delete(k)}}};
  globalThis.document={querySelector(q){return q==='#app'?app:q==='#toast'?toast:q==='#modal'?dialog:q==='#modal-form'?modalForm:meta},querySelectorAll(){return[]},documentElement:root,body,addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
  globalThis.window={scrollY:240,addEventListener(){},scrollTo(o){restored.push(o.top)},confirm:()=>true};
@@ -86,16 +86,18 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  await ui.handle('nav:payroll');assert.match(app.innerHTML,/mobile-payroll/);assert.match(app.innerHTML,/Ingresar líquido/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Ingresar líquido de nómina/);await submit({account:'bank',date:(await import('../core.mjs')).today()});assert.match(app.innerHTML,/Cambiar cuenta/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Cambiar cuenta de ingreso/);await submit({account:'save',date:(await import('../core.mjs')).today()});await ui.handle('pay-tab:pending');assert.match(app.innerHTML,/Juicios/);await ui.handle('pay-tab:year');assert.match(app.innerHTML,/Desglose de conceptos/);assert.match(app.innerHTML,/Retenciones y cotizaciones/);assert.match(app.innerHTML,/Observatorio salarial/);assert.equal((app.innerHTML.match(/data-action="pay-month:/g)||[]).length,12);
  // Exercise actual form submit handlers against the isolated fictitious ledger.
  const C=await import('../core.mjs');const date=C.today();
- await ui.handle('nav:accounts');assert.match(app.innerHTML,/v0\.5\.1/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
+ await ui.handle('nav:accounts');assert.match(app.innerHTML,/v0\.6\.0/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
  await ui.handle('card-new');assert.match(dialog.innerHTML,/Día estimado de cargo/);await submit({name:'Tarjeta auditada',type:'credit',account:'bank',last4:'1111',color:'#58677b',limit:'500',debt:'0'});assert.match(app.innerHTML,/Tarjeta auditada/);
  await ui.handle('move-tab:history');await ui.handle('tx-new');await submit({description:'Gasto auditado',type:'expense',date,amount:'12,34',account:'bank',category:'Otros',card:'',notes:''});assert.match(app.innerHTML,/Gasto auditado/);
  await ui.handle('move-tab:recurring');await ui.handle('rec-new');await submit({description:'Traspaso auditado',type:'transfer',date,amount:'7,89',account:'bank',to:'save',category:'',card:'',notes:'',frequency:'monthly',end:'',mode:'auto',active:'true'});assert.match(app.innerHTML,/Traspaso auditado/);
  await ui.handle('move-tab:recurring');await ui.handle('rec-new');await submit({description:'Factura variable auditada',type:'expense',date:C.plusDays(date,-7),amount:'75,00',account:'bank',category:'Otros',card:'',notes:'',frequency:'weekly',end:'',mode:'manual',active:'true'});
+ assert.match(app.innerHTML,/class="review-heading"/);assert.ok(app.innerHTML.indexOf('Factura variable auditada')<app.innerHTML.indexOf('Aportación mensual a vivienda'));
  const rid=app.innerHTML.match(/Factura variable auditada[\s\S]*?data-action="rec-review:([^"]+)"/)[1];
  await ui.handle('rec-review:'+rid);assert.match(dialog.innerHTML,/rec-one:/);assert.match(dialog.innerHTML,/rec-edit-one:/);assert.match(dialog.innerHTML,/rec-skip:/);
  await ui.handle('rec-edit-one:'+rid+':'+C.plusDays(date,-7));assert.match(dialog.innerHTML,/Importe real/);assert.match(dialog.innerHTML,/Registrar importe real/);
  modalForm.submission={amount:'89,37',description:'Factura real auditada',notes:'Variación puntual'};await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,true);assert.match(dialog.innerHTML,/1 pendientes/);assert.match(dialog.innerHTML,new RegExp('rec-skip:'+rid+':'+date));
  await ui.handle('rec-skip:'+rid+':'+date);await submit({});await ui.handle('rec-review:'+rid);assert.match(dialog.innerHTML,/No hay vencimientos pendientes/);await ui.handle('modal-close');
+ assert.doesNotMatch(app.innerHTML,/class="review-heading"/);
  await ui.handle('rec-history:'+rid);assert.match(dialog.innerHTML,/Factura real auditada/);assert.match(dialog.innerHTML,/89,37/);await ui.handle('modal-close');
  await ui.handle('move-tab:history');assert.match(app.innerHTML,/Traspaso auditado/);
  await ui.handle('move-tab:templates');await ui.handle('tpl-new');await submit({description:'Plantilla auditada',type:'expense',amount:'0',account:'bank',category:'Otros',card:'',notes:''});assert.match(app.innerHTML,/Plantilla auditada/);
@@ -105,6 +107,21 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  await submit({period:C.monthNow(),date,kind:'extra',account:'bank',notes:'Prueba'});assert.match(app.innerHTML,/extra/);
  await ui.handle('pay-tab:pending');await ui.handle('pending-new');await submit({description:'Pendiente auditado',date,amount:'100,00',notes:''});assert.match(app.innerHTML,/Pendiente auditado/);
  await ui.handle('pending-pay:pe1');await submit({amount:'12,00',date,account:'bank'});assert.match(app.innerHTML,/Cobro parcial/);
+ await ui.handle('move-tab:shared');assert.match(app.innerHTML,/Tu primer gasto compartido/);
+ // Emulate dynamic form controls to exercise the real save callbacks.
+ const sharedFields={classList:{toggle(){}},textContent:''},oldQuery=modalForm.querySelector,oldAll=modalForm.querySelectorAll;
+ inputs.method={value:'custom'};inputs.amount.value='120,00';
+ let partRows=[];const partAmount={value:'90,00',disabled:false};
+ modalForm.querySelector=q=>q==='#split-own'||q==='#split-other'?sharedFields:oldQuery.call(modalForm,q);
+ modalForm.querySelectorAll=q=>q==='[data-part]'?partRows:oldAll.call(modalForm,q);
+ await ui.handle('shared-new');assert.match(dialog.innerHTML,/Método de reparto/);const partId=dialog.innerHTML.match(/data-part="([^"]+)"/)[1];partRows=[{dataset:{part:partId},querySelector(){return partAmount}}];
+ modalForm.submission={description:'Cena compartida auditada',date,amount:'120,00',account:'bank',category:'Otros',card:'',notes:'',method:'custom',['name-'+partId]:'Ana',['amount-'+partId]:'90,00',remember:'on'};
+ await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,true);assert.match(dialog.innerHTML,/Cena compartida auditada/);assert.match(app.innerHTML,/90,00/);assert.match(dialog.innerHTML,/Registrar cobro/);
+ const gid=dialog.innerHTML.match(/data-action="shared-pay:([^:"]+):/)[1];
+ await ui.handle('shared-pay:'+gid+':'+partId);modalForm.submission={account:'save',date,amount:'30,00',notes:''};await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,true);assert.match(dialog.innerHTML,/60,00/);assert.match(dialog.innerHTML,/Historial de cobros/);
+ await ui.handle('modal-close');await ui.handle('move-tab:history');assert.match(app.innerHTML,/Reembolso/);assert.match(app.innerHTML,/Ver reparto/);
+ await ui.handle('nav:accounts');assert.match(app.innerHTML,/Pendiente de recibir/);
+ modalForm.querySelector=oldQuery;modalForm.querySelectorAll=oldAll;
  await ui.handle('nav:settings');await ui.handle('category-new');await submit({name:'Categoría auditada'});assert.match(app.innerHTML,/Categoría auditada/);
  await ui.handle('demo-exit');assert.match(app.innerHTML,/Empieza por tus cuentas/);globalThis.FormData=NativeFormData;
 });

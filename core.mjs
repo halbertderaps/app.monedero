@@ -1,4 +1,4 @@
-export const VERSION='0.5.1 DEV';
+export const VERSION='0.6.0 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -63,7 +63,8 @@ export const homeCardCatalog=Object.freeze([
  {id:'recent',name:'Últimos movimientos',icon:'list',size:'half'},
  {id:'pending',name:'Retribuciones pendientes',icon:'salary',size:'half'},
  {id:'credit',name:'Previsión de cargos de crédito',icon:'card',size:'half',optional:true},
- {id:'payroll',name:'Resumen salarial',icon:'salary',size:'half',optional:true}
+ {id:'payroll',name:'Resumen salarial',icon:'salary',size:'half',optional:true},
+ {id:'shared',name:'Gastos compartidos · por cobrar',icon:'users',size:'half',optional:true}
 ]);
 export function normalizeHomeLayout(layout){
  const ids=homeCardCatalog.map(c=>c.id),known=new Set(ids);
@@ -88,7 +89,7 @@ export function stepHomeCard(layout,id,delta){
  [visible[i],visible[i+delta]]=[visible[i+delta],visible[i]];return reorderHomeCards(l,visible);
 }
 
-export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],templates:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false,homeLayout:normalizeHomeLayout()},closed:[],created:today()});
+export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],templates:[],sharedExpenses:[],contacts:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false,homeLayout:normalizeHomeLayout()},closed:[],created:today()});
 export const favoriteAccounts=s=>[...s.accounts].sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite));
 export const accountList=s=>[...favoriteAccounts(s),...s.cards.filter(x=>x.type==='credit').map(c=>({id:c.id,name:c.name,type:'credit',opening:-(c.debt||0),color:c.color,institution:'Tarjeta'}))];
 export const accountName=(s,id)=>accountList(s).find(a=>a.id===id)?.name||'Sin cuenta';
@@ -116,12 +117,19 @@ export function wealth(s,until=today()){
  const balances=new Map(accountList(s).map(a=>[a.id,a.opening]));
  for(const t of s.transactions){if(t.date>until)continue;if(balances.has(t.account))balances.set(t.account,balances.get(t.account)+(t.type==='expense'||t.type==='transfer'?-t.amount:t.amount));if(t.type==='transfer'&&balances.has(t.to))balances.set(t.to,balances.get(t.to)+t.amount)}
  const amounts=[...balances.values()];
- const assets=sum(amounts.filter(n=>n>0)),debts=Math.abs(sum(amounts.filter(n=>n<0)));return {assets,debts,net:assets-debts};
+ const assets=sum(amounts.filter(n=>n>0))+sharedOutstanding(s,until),debts=Math.abs(sum(amounts.filter(n=>n<0)));return {assets,debts,net:assets-debts};
 }
 export function metrics(s,m,cutoff=monthEnd(m)){
  const tx=s.transactions.filter(t=>t.date.startsWith(m)&&t.date<=cutoff);
- const income=sum(tx.filter(t=>t.type==='income'),t=>t.amount),expense=sum(tx.filter(t=>t.type==='expense'),t=>t.amount),adjustment=sum(tx.filter(t=>t.type==='adjustment'),t=>t.amount);
- const categories=Object.create(null);for(const t of tx.filter(t=>t.type==='expense'))categories[t.category]=(categories[t.category]||0)+t.amount;
+ const income=sum(tx.filter(t=>t.type==='income'&&t.origin!=='shared-refund'),t=>t.amount),adjustment=sum(tx.filter(t=>t.type==='adjustment'),t=>t.amount);
+ const groups=new Map((s.sharedExpenses||[]).map(g=>[g.txId,g])),categories=Object.create(null);let expense=0;
+ const add=(category,n)=>{if(n){expense+=n;categories[category]=(categories[category]||0)+n}};
+ for(const t of tx.filter(t=>t.type==='expense')){
+  const g=groups.get(t.id);add(t.category,g?t.amount-sum(g.parts,x=>x.amount):t.amount);
+ }
+ // Forgiven receivables become a personal expense on the date they are waived.
+ const source=new Map(s.transactions.map(t=>[t.id,t]));
+ for(const g of groups.values()){const t=source.get(g.txId);if(!t)continue;for(const w of g.waivers||[])if(w.date.startsWith(m)&&w.date<=cutoff)add(t.category,w.amount)}
  return {income,expense,saving:income-expense,rate:income>0?(income-expense)/income*100:null,adjustment,categories,count:tx.length};
 }
 export const deductionCategories=Object.freeze({irpf:'IRPF',social:'Seguridad Social',other:'Otras deducciones',unknown:'Retenciones sin desglose'});
@@ -198,7 +206,7 @@ export function dueDates(r,until=today(),from=r.effectiveFrom||r.start){
  return dates;
 }
 const occurrenceId=(r,date)=>'rec-'+r.id+'-'+date;
-const txKey=t=>JSON.stringify([t.date,t.type,t.account,t.type==='transfer'?t.to:'',t.amount]);
+const txKey=t=>JSON.stringify([t.date,t.origin==='shared-refund'?'shared-refund':t.type,t.account,t.type==='transfer'?t.to:'',t.amount]);
 const recurringTx=(r,date)=>({id:occurrenceId(r,date),description:r.description,type:r.type,date,account:r.account,to:r.type==='transfer'?r.to:'',category:['income','expense'].includes(r.type)?r.category:'',card:r.type==='expense'?(r.card||''):'',amount:r.amount,notes:r.notes||'',origin:'recurring',originId:r.id});
 export function recurringPending(s,r,until=today()){
  if(!r?.active)return [];
@@ -277,10 +285,117 @@ export function templateDraft(t,date=today()){
 }
 export function settlePending(s,id,amount,date,account){const p=s.pending.find(x=>x.id===id);if(!p)throw Error('Retribución no encontrada');const left=p.amount-sum(p.payments,x=>x.amount);if(!Number.isSafeInteger(amount)||amount<=0||amount>left)throw Error('El importe supera la cantidad pendiente o no es válido');if(!validDate(date))throw Error('Fecha incorrecta');const pid=uid();if(account){const t={id:'pending-'+pid,description:p.description,type:'income',date,account,category:'Otros ingresos',amount,origin:'pending',originId:p.id};validateTx(s,t);s.transactions.push(t)}p.payments.push({id:pid,amount,date,account:account||''})}
 export function removePayment(s,pid,paymentId){let p=s.pending.find(x=>x.id===pid);if(p)p.payments=p.payments.filter(x=>x.id!==paymentId);s.transactions=s.transactions.filter(x=>x.id!=='pending-'+paymentId)}
-export function removeTx(s,id){const t=s.transactions.find(x=>x.id===id);if(t?.origin==='payroll'||t?.origin==='pending')throw Error('Modifica el registro desde Nóminas para mantener la coherencia.');if(t?.origin==='recurring'){const r=s.recurring.find(x=>x.id===t.originId);if(r)r.skipped=[...new Set([...(r.skipped||[]),t.date])]}s.transactions=s.transactions.filter(x=>x.id!==id)}
+// Shared expenses: cash movements remain standard expenses/incomes with protected origin tags.
+// Only the owner's share is consumption; money recoverable is a separate receivable.
+const sharedOrigins=new Set(['shared','shared-refund']);
+export const isSharedTransaction=t=>sharedOrigins.has(t?.origin);
+export const transactionKind=t=>t.origin==='shared'?'shared':t.origin==='shared-refund'?'shared-refund':t.type;
+export const transactionKinds={...moves,shared:'Gasto compartido','shared-refund':'Reembolso'};
+export const sharedSource=(s,g)=>s.transactions.find(t=>t.id===g.txId);
+const sharedGroup=(s,id)=>(s.sharedExpenses||[]).find(g=>g.id===id);
+export function equalSharedParts(total,count){
+ if(!Number.isSafeInteger(total)||total<=0||!Number.isInteger(count)||count<2||count>51)throw Error('Indica un importe y entre 2 y 51 participantes.');
+ const base=Math.floor(total/count),rest=total%count;
+ return Array.from({length:count},(_,i)=>base+Number(i<rest));
+}
+export function sharedDetails(s,g,until=today()){
+ const tx=sharedSource(s,g),total=tx?.amount||0,active=!!tx&&tx.date<=until;
+ const parts=g.parts.map(p=>{const paid=active?sum(g.payments.filter(x=>x.partId===p.id&&x.date<=until),x=>x.amount):0,waived=active?sum(g.waivers.filter(x=>x.partId===p.id&&x.date<=until),x=>x.amount):0;return {...p,paid,waived,pending:active?p.amount-paid-waived:0}});
+ const assigned=sum(parts,p=>p.amount),paid=sum(parts,p=>p.paid),waived=sum(parts,p=>p.waived),pending=sum(parts,p=>p.pending);
+ return {tx,total,personal:total-assigned,assigned,paid,waived,pending,parts,active};
+}
+export function sharedOutstanding(s,until=today()){
+ const txs=new Map(s.transactions.map(t=>[t.id,t]));let n=0;
+ for(const g of s.sharedExpenses||[]){const tx=txs.get(g.txId);if(!tx||tx.date>until)continue;n+=sum(g.parts,p=>p.amount)-sum(g.payments.filter(x=>x.date<=until),x=>x.amount)-sum(g.waivers.filter(x=>x.date<=until),x=>x.amount)}
+ return n;
+}
+export function sharedOverview(s,until=today()){
+ const entries=(s.sharedExpenses||[]).map(g=>({g,...sharedDetails(s,g,until)})).filter(x=>x.active).sort((a,b)=>b.tx.date.localeCompare(a.tx.date));return {entries,pending:sum(entries,x=>x.pending),paid:sum(entries,x=>x.paid),open:entries.filter(x=>x.pending>0).length};
+}
+const cleanSharedName=(v,max=100)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max)throw Error('Introduce un nombre válido.');return v.trim()};
+export function saveSharedContact(s,name,id=''){
+ s.contacts??=[];name=cleanSharedName(name,80);const same=s.contacts.find(c=>c.id!==id&&c.name.toLocaleLowerCase('es')===name.toLocaleLowerCase('es'));
+ if(same){if(id)throw Error('Ya existe un contacto con ese nombre.');return same}
+ const contact={id:id||uid(),name};if(id&&!s.contacts.some(c=>c.id===id))throw Error('Contacto no encontrado.');
+ s.contacts=s.contacts.filter(c=>c.id!==contact.id).concat(contact);return contact;
+}
+export function deleteSharedContact(s,id){s.contacts=(s.contacts||[]).filter(c=>c.id!==id)}
+const safePart=p=>({id:p.id||uid(),name:cleanSharedName(p.name,80),amount:p.amount});
+function validateSharedGroup(s,g,tx,until=null){
+ const validId=x=>typeof x==='string'&&x.length>0&&x.length<=200;
+ const validAmount=x=>Number.isSafeInteger(x)&&x>0;
+ if(!validId(g.id)||!validId(g.txId)||!tx||tx.id!==g.txId||tx.type!=='expense'||tx.origin!=='shared'||tx.originId!==g.id||!tx.description?.trim()||!validAmount(tx.amount)||until&&tx.date>until)throw Error('Gasto compartido no válido.');
+ validateTx(s,tx);
+ if(!Array.isArray(g.parts)||g.parts.length<1||g.parts.length>50||new Set(g.parts.map(p=>p.id)).size!==g.parts.length||g.parts.some(p=>!validId(p.id)||!p.name?.trim()||p.name.length>80||!validAmount(p.amount)))throw Error('Completa los participantes y sus cuotas.');
+ const assigned=sum(g.parts,p=>p.amount);if(!Number.isSafeInteger(assigned)||assigned>tx.amount)throw Error('Las cuotas de los demás no pueden superar el importe total.');
+ if(!Array.isArray(g.payments)||!Array.isArray(g.waivers))throw Error('Historial de cobros no válido.');
+ const ids=new Set(g.parts.map(p=>p.id)),seen=new Set();for(const a of [...g.payments,...g.waivers]){
+  if(!validId(a.id)||seen.has(a.id)||!ids.has(a.partId)||!validAmount(a.amount)||!validDate(a.date)||a.date<tx.date||until&&a.date>until)throw Error('Revisa las fechas, participantes e importes de los cobros.');
+  seen.add(a.id);
+ }
+ for(const p of g.parts){const resolved=sum(g.payments.filter(x=>x.partId===p.id),x=>x.amount)+sum(g.waivers.filter(x=>x.partId===p.id),x=>x.amount);if(!Number.isSafeInteger(resolved)||resolved>p.amount)throw Error('No puedes reducir una cuota por debajo de lo ya cobrado o asumido.')}
+ const paymentIds=new Set();for(const a of g.payments){
+  if(!validId(a.txId)||paymentIds.has(a.txId)||typeof a.linked!=='boolean'||!s.accounts.some(x=>x.id===a.account&&['bank','cash','savings','investment'].includes(x.type)))throw Error('Cuenta de cobro no válida.');
+  paymentIds.add(a.txId);
+  const t=s.transactions.find(t=>t.id===a.txId);
+  if(!t||t.type!=='income'||t.origin!=='shared-refund'||t.originId!==g.id||t.amount!==a.amount||t.date!==a.date||t.account!==a.account)throw Error('Movimiento de reembolso no coherente.');
+ }
+ return g;
+}
+export function saveSharedExpense(s,draft,{existingTxId='',allowDuplicate=false,until=today()}={}){
+ s.sharedExpenses??=[];const old=sharedGroup(s,draft.id),id=old?.id||draft.id||uid(),sourceId=old?.txId||existingTxId||'shared-'+id;
+ const prior=s.transactions.find(t=>t.id===sourceId);
+ if(old&&!prior)throw Error('Falta el movimiento original.');
+ if(existingTxId&&(!prior||prior.type!=='expense'||prior.origin))throw Error('Selecciona un gasto ordinario sin otros vínculos.');
+ if(!old&&!existingTxId&&prior)throw Error('El identificador ya existe.');
+ const raw=draft.transaction||{},tx={id:sourceId,type:'expense',date:raw.date,description:cleanSharedName(raw.description,160),account:raw.account,category:raw.category,card:raw.card||'',to:'',amount:raw.amount,notes:String(raw.notes||'').slice(0,2000),origin:'shared',originId:id};
+ const parts=(draft.parts||[]).map(safePart),g={id,txId:sourceId,parts,payments:old?.payments||[],waivers:old?.waivers||[]};
+ validateSharedGroup(s,g,tx,until);
+ if(!old&&!existingTxId&&!allowDuplicate&&s.transactions.some(x=>x.id!==sourceId&&txKey(x)===txKey(tx)))throw Error('Hay un gasto coincidente. Si ya lo registraste, conviértelo desde Historial; si es distinto, confirma la coincidencia.');
+ s.sharedExpenses=s.sharedExpenses.filter(x=>x.id!==id).concat(g);s.transactions=s.transactions.filter(t=>t.id!==sourceId).concat(tx);
+ return g;
+}
+export function recordSharedPayment(s,id,partId,draft,{existingTxId='',allowDuplicate=false,until=today()}={}){
+ const g=sharedGroup(s,id);if(!g)throw Error('Gasto compartido no encontrado.');
+ const info=sharedDetails(s,g,until),part=info.parts.find(p=>p.id===partId);if(!part||!part.pending)throw Error('No hay importe pendiente para este participante.');
+ const original=existingTxId?s.transactions.find(t=>t.id===existingTxId):null;
+ if(existingTxId&&(!original||original.type!=='income'||original.origin))throw Error('Elige un ingreso ordinario que todavía no esté vinculado.');
+ const pid=uid(),a={id:pid,partId,txId:original?.id||'shared-refund-'+pid,linked:!!original,date:original?.date||draft.date,account:original?.account||draft.account,amount:original?.amount??draft.amount};
+ if(!Number.isSafeInteger(a.amount)||a.amount<=0||a.amount>part.pending||!validDate(a.date)||a.date<info.tx.date||a.date>until)throw Error('El cobro debe ser posterior al gasto, no futuro y no superar el pendiente.');
+ const t=original?{...original,origin:'shared-refund',originId:id}:{id:a.txId,type:'income',date:a.date,description:'Reembolso · '+info.tx.description+' · '+part.name,account:a.account,amount:a.amount,category:'Otros ingresos',origin:'shared-refund',originId:id,notes:String(draft.notes||'').slice(0,2000)};
+ if(!s.accounts.some(x=>x.id===a.account&&['bank','cash','savings','investment'].includes(x.type)))throw Error('Selecciona una cuenta receptora válida.');
+ validateTx(s,t);
+ if(!original&&!allowDuplicate&&s.transactions.some(x=>x.type==='income'&&x.account===a.account&&x.date===a.date&&x.amount===a.amount))throw Error('Ya existe un abono coincidente. Vincula el ingreso existente o confirma que es otro cobro distinto.');
+ const candidate={...g,payments:g.payments.concat(a)},draftState={...s,transactions:s.transactions.filter(x=>x.id!==t.id).concat(t)};validateSharedGroup(draftState,candidate,info.tx,until);
+ s.transactions=draftState.transactions;s.sharedExpenses=s.sharedExpenses.map(x=>x.id===id?candidate:x);return a;
+}
+export function removeSharedPayment(s,id,pid){
+ const g=sharedGroup(s,id),p=g?.payments.find(a=>a.id===pid);if(!p)throw Error('Cobro no encontrado.');
+ if(p.linked){s.transactions=s.transactions.map(t=>{if(t.id!==p.txId)return t;const {origin,originId,...plain}=t;return plain})}
+ else s.transactions=s.transactions.filter(t=>t.id!==p.txId);
+ g.payments=g.payments.filter(a=>a.id!==pid);
+}
+export function settleSharedWithoutPayment(s,id,date=today(),until=today()){
+ const g=sharedGroup(s,id);if(!g)throw Error('Gasto no encontrado.');
+ const info=sharedDetails(s,g,until);if(!validDate(date)||date<info.tx.date||date>until||g.payments.some(p=>p.date>date)||g.waivers.some(w=>w.date>date))throw Error('La fecha debe ser igual o posterior a los cobros y no futura.');
+ const waivers=info.parts.filter(p=>p.pending>0).map(p=>({id:uid(),partId:p.id,amount:p.pending,date}));
+ const candidate={...g,waivers:g.waivers.concat(waivers)};validateSharedGroup(s,candidate,info.tx,until);g.waivers=candidate.waivers;return sum(waivers,w=>w.amount);
+}
+export function reopenShared(s,id){const g=sharedGroup(s,id);if(!g)throw Error('Gasto no encontrado.');g.waivers=[]}
+export function unlinkSharedExpense(s,id){
+ const g=sharedGroup(s,id);if(!g)throw Error('Gasto no encontrado.');const ids=new Set([g.txId,...g.payments.map(p=>p.txId)]);
+ s.transactions=s.transactions.map(t=>{if(!ids.has(t.id))return t;const {origin,originId,...plain}=t;return plain});s.sharedExpenses=s.sharedExpenses.filter(x=>x.id!==id);
+}
+export function deleteSharedExpense(s,id){
+ const g=sharedGroup(s,id);if(!g)throw Error('Gasto no encontrado.');
+ if(g.payments.length)throw Error('Anula o desvincula primero los cobros para no borrar ingresos reales.');
+ s.transactions=s.transactions.filter(t=>t.id!==g.txId);s.sharedExpenses=s.sharedExpenses.filter(x=>x.id!==id);
+}
+export function removeTx(s,id){const t=s.transactions.find(x=>x.id===id);if(t?.origin==='payroll'||t?.origin==='pending')throw Error('Modifica el registro desde Nóminas para mantener la coherencia.');if(isSharedTransaction(t))throw Error('Modifica el registro desde Gastos compartidos para conservar sus vínculos.');if(t?.origin==='recurring'){const r=s.recurring.find(x=>x.id===t.originId);if(r)r.skipped=[...new Set([...(r.skipped||[]),t.date])]}s.transactions=s.transactions.filter(x=>x.id!==id)}
 export function saveAccount(s,account,{current=null,date=today()}={}){
  if(!Object.hasOwn(types,account.type)||account.type==='credit'||!Number.isSafeInteger(account.opening)||!account.name?.trim())throw Error('Revisa el tipo, nombre y saldo inicial.');
  const old=s.accounts.find(a=>a.id===account.id);
+ if((s.sharedExpenses||[]).some(g=>g.payments.some(p=>p.account===account.id))&&!['bank','cash','savings','investment'].includes(account.type))throw Error('Esta cuenta recibe reembolsos de gastos compartidos. Conserva un tipo de cuenta compatible.');
  if(s.cards.some(c=>c.account===account.id)&&!['bank','cash','savings'].includes(account.type))throw Error('Esta cuenta tiene tarjetas asociadas. Mantén un tipo compatible (bancaria, ahorro o efectivo), o desvincula primero las tarjetas.');
  s.accounts=old?s.accounts.map(a=>a.id===account.id?{...a,...account}:a):s.accounts.concat(account);
  if(current!==null){
@@ -293,11 +408,12 @@ export function saveAccount(s,account,{current=null,date=today()}={}){
 export function references(s,id){return s.transactions.some(t=>t.account===id||t.to===id||t.card===id)||s.cards.some(c=>c.account===id)||s.goals.some(g=>g.account===id)||s.payrolls.some(p=>p.account===id)||s.recurring.some(r=>r.account===id||r.to===id||r.card===id)||(s.templates||[]).some(t=>t.account===id||t.to===id||t.card===id)||s.pending.some(p=>p.payments.some(x=>x.account===id))}
 export function validateBackup(input){return validateState(structuredClone(input))}
 export function validateState(s){const fail=()=>{throw Error('Copia de seguridad incompatible o con datos incoherentes.')};if(!s||s.schema!==1)fail();if(s.revision!==undefined&&(!Number.isSafeInteger(s.revision)||s.revision<0))fail();
- if(s.templates===undefined)s.templates=[];if(Array.isArray(s.recurring))s.recurring=s.recurring.map(r=>{if(!r||typeof r!=='object')fail();return {...r,mode:r.mode??'manual',effectiveFrom:r.effectiveFrom||r.start}});
+ if(s.templates===undefined)s.templates=[];if(s.sharedExpenses===undefined)s.sharedExpenses=[];if(s.contacts===undefined)s.contacts=[];if(Array.isArray(s.recurring))s.recurring=s.recurring.map(r=>{if(!r||typeof r!=='object')fail();return {...r,mode:r.mode??'manual',effectiveFrom:r.effectiveFrom||r.start}});
  if(s.settings?.homeLayout!==undefined&&(!s.settings.homeLayout||!Array.isArray(s.settings.homeLayout.order)||!Array.isArray(s.settings.homeLayout.favorites)||[...s.settings.homeLayout.order,...s.settings.homeLayout.favorites].some(x=>typeof x!=='string')))fail();
  const arr=['accounts','cards','transactions','budgets','goals','payrolls','pending','recurring','templates','categories','closed'];if(arr.some(k=>!Array.isArray(s[k]))||!s.settings||typeof s.settings!=='object')fail();
  const unique=(list)=>list.every(x=>x&&typeof x.id==='string'&&x.id&&typeof x==='object')&&new Set(list.map(x=>x.id)).size===list.length;
  if(arr.slice(0,9).some(k=>!unique(s[k]))||!unique([...s.accounts,...s.cards])||s.categories.some(x=>typeof x!=='string'||!x.trim())||!s.categories.includes('Nómina')||!s.categories.includes('Otros ingresos'))fail();
+ if(!Array.isArray(s.sharedExpenses)||!Array.isArray(s.contacts)||!unique(s.sharedExpenses)||!unique(s.contacts)||s.contacts.some(c=>typeof c.name!=='string'||!c.name.trim()||c.name.length>80)||new Set(s.contacts.map(c=>c.name.trim().toLocaleLowerCase('es'))).size!==s.contacts.length)fail();
  const integer=(n)=>Number.isSafeInteger(n),positive=n=>integer(n)&&n>0, name=x=>typeof x==='string'&&x.trim().length>0;
  if(s.accounts.some(a=>!name(a.name)||!Object.hasOwn(types,a.type)||a.type==='credit'||!integer(a.opening)||(a.favorite!==undefined&&typeof a.favorite!=='boolean')))fail();
  if(s.cards.some(c=>!name(c.name)||!['credit','debit'].includes(c.type)||!s.accounts.some(a=>a.id===c.account&&['bank','cash','savings'].includes(a.type))||(c.type==='credit'&&(!positive(c.limit)||!integer(c.debt)||c.debt<0||(c.chargeDay!==undefined&&c.chargeDay!==null&&(!Number.isInteger(c.chargeDay)||c.chargeDay<1||c.chargeDay>31))))))fail();
@@ -313,6 +429,7 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  for(const p of s.payrolls){const t=s.transactions.find(t=>t.id==='pay-'+p.id);if(p.account?(!t||t.amount!==payrollTotal(p).net||t.account!==p.account||t.date!==p.date||t.type!=='income'||t.origin!=='payroll'||t.originId!==p.id):!!t)fail()}
  if(s.pending.some(p=>!name(p.description)||!positive(p.amount)||!validDate(p.date)||!Array.isArray(p.payments)||!unique(p.payments)||p.payments.some(x=>!positive(x.amount)||!validDate(x.date)||(x.account&&!has(x.account)))||sum(p.payments,x=>x.amount)>p.amount))fail();
  for(const p of s.pending)for(const x of p.payments){const t=s.transactions.find(t=>t.id==='pending-'+x.id);if(x.account?(!t||t.amount!==x.amount||t.account!==x.account||t.date!==x.date||t.type!=='income'||t.origin!=='pending'||t.originId!==p.id):!!t)fail()}
+ try{const expected=new Set();for(const g of s.sharedExpenses){validateSharedGroup(s,g,sharedSource(s,g));for(const id of [g.txId,...g.payments.map(p=>p.txId)]){if(expected.has(id))fail();expected.add(id)}}if(s.transactions.some(t=>isSharedTransaction(t)&&!expected.has(t.id)))fail()}catch{fail()}
  try{s.recurring.forEach(r=>validateRule(s,r));s.templates.forEach(t=>validateTemplate(s,t))}catch{fail()}
  s.settings.homeLayout=normalizeHomeLayout(s.settings.homeLayout);
  if(s.closed.some(m=>!validMonth(m))||!['light','dark','system'].includes(s.settings.theme))fail();

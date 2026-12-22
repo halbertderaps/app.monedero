@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 0.6.0 DEV
+- Programados: prioridad roja, contador, orden por vencimiento, acciones directas y retorno a reglas normales tras revisión.
+- Gastos compartidos: reparto igualitario/personalizado, contactos, cobros parciales, vinculación de ingresos existentes, edición, anulación y cierre explícito.
+- Cálculos contables separados de caja y consumo personal; reembolsos excluidos de ingresos y pendientes incluidos como derechos de cobro en patrimonio.
+- Tarjeta opcional de Inicio, resumen en Cuentas, filtrado y CSV diferenciados, migración local sin modificar registros anteriores.
+- 81 pruebas automatizadas superadas. Pendiente validación visual en iPhone.
+
 ## 0.5.1 DEV
 - Edición individual de vencimientos recurrentes antes de registrar, conservando el identificador de la ocurrencia y la regla original.
 - Importe, concepto y notas editables; conciliación de coincidencias con los valores finales y revisión continua de pendientes.
