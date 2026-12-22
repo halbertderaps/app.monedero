@@ -9,3 +9,5 @@ MONEDERO-movimientos-*.csv
 # Private personal records — never publish
 MONEDERO-NOMINAS-HISTORICO-PRIVADO.json
 *.xlsx
+
+*PRIVADO*.json

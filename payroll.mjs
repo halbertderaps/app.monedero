@@ -1,22 +1,47 @@
-// RELEASE:040 — payroll summaries and conservative local PDF text parsing.
-import {cents,validDate,validMonth,savePayroll,payrollTotal,uid} from './core.mjs?v=040';
+// RELEASE:050 — payroll summaries and conservative local PDF text parsing.
+import {cents,validDate,validMonth,savePayroll,payrollTotal,payrollDeductions,deductionCategory,deductionCategories,uid} from './core.mjs?v=050';
 export const payrollKinds={ordinaria:'Ordinaria',extra:'Paga extra',mixta:'Ordinaria + extra',atrasos:'Atrasos',otra:'Otra',resumen:'Resumen mensual'};
 export const payrollShifts={practicas:'Prácticas',manana:'Mañana',tarde:'Tarde',noche:'Noche',otro:'Otro'};
 export const payrollSort=(a,b)=>b.period.localeCompare(a.period)||(b.date||'').localeCompare(a.date||'');
 export function payrollSummary(s,year){
  const records=s.payrolls.filter(p=>p.period.startsWith(String(year))).sort(payrollSort);
- const totals=records.map(payrollTotal),sum=k=>totals.reduce((a,t)=>a+t[k],0);
- const months=new Set(records.map(p=>p.period)).size;
- const net=sum('net'),gross=sum('gross'),irpf=sum('irpf');
- return {records,months,net,gross,irpf,deductions:sum('deductions'),average:months?Math.round(net/months):0,irpfRate:gross?irpf/gross*100:null,documents:records.filter(p=>p.attachment).length};
+ const totals=records.map(payrollTotal),parts=records.map(payrollDeductions),sum=k=>totals.reduce((a,t)=>a+t[k],0),part=k=>parts.reduce((a,t)=>a+t[k],0);
+ const months=new Set(records.map(p=>p.period)).size,net=sum('net'),gross=sum('gross'),irpf=sum('irpf');
+ const unknown=part('unknown'),social=part('social'),other=part('other'),employer=part('employer'),complete=records.filter((p,i)=>parts[i].unknown===0).length;
+ return {records,months,net,gross,irpf,deductions:sum('deductions'),unknown,social,other,employer,employerRecords:records.filter(p=>p.employerContributions?.length).length,complete,average:months?Math.round(net/months):0,irpfRate:gross&&!unknown?irpf/gross*100:null,documents:records.filter(p=>p.attachment).length};
+}
+export function payrollMonths(s,year){
+ return Array.from({length:12},(_,i)=>{
+  const period=String(year)+'-'+String(i+1).padStart(2,'0'),records=s.payrolls.filter(p=>p.period===period),totals=records.map(payrollTotal),parts=records.map(payrollDeductions),sum=k=>totals.reduce((a,t)=>a+t[k],0),part=k=>parts.reduce((a,t)=>a+t[k],0);
+  return {period,count:records.length,gross:sum('gross'),net:sum('net'),deductions:sum('deductions'),irpf:sum('irpf'),social:part('social'),other:part('other'),unknown:part('unknown'),employer:part('employer')};
+ });
 }
 const money=n=>Number.isSafeInteger(n)&&n>=0&&n<=10000000000000;
 export function validatePayrollImport(input){
- if(input?.format!=='monedero-payroll-history-v1'||!Array.isArray(input.records)||input.records.length<1||input.records.length>1200)throw Error('Archivo de historial de nóminas no compatible.');
- const seen=new Set();
+ const v2=input?.format==='monedero-payroll-history-v2';
+ if(!v2&&input?.format!=='monedero-payroll-history-v1'||!Array.isArray(input.records)||input.records.length<1||input.records.length>1200)throw Error('Archivo de historial de nóminas no compatible.');
+ const seen=new Set(),lines=(list,group=false)=>{
+  if(!Array.isArray(list)||list.length>200||list.some(x=>!x||typeof x.name!=='string'||!x.name.trim()||x.name.length>180||!money(x.amount)||!x.amount||(x.category!==undefined&&!Object.hasOwn(deductionCategories,x.category))))throw Error('Conceptos del historial no válidos.');
+  return list.map(x=>group?{name:x.name,amount:x.amount,category:deductionCategory(x)}:{name:x.name,amount:x.amount});
+ };
  return input.records.map(r=>{
-  if(!r||!validMonth(r.period)||seen.has(r.period)||!money(r.gross)||!r.gross||!money(r.net)||!money(r.irpf)||r.gross<r.net||r.irpf>r.gross-r.net||!Object.hasOwn(payrollShifts,r.shift||'otro'))throw Error('Revisa el periodo y los importes del historial. Cada mes debe aparecer una sola vez.');
-  seen.add(r.period);return {period:r.period,gross:r.gross,net:r.net,irpf:r.irpf,shift:r.shift||'otro'};
+  if(!r||!validMonth(r.period)||seen.has(r.period)||!money(r.gross)||!r.gross||!money(r.net)||r.gross<r.net||!Object.hasOwn(payrollShifts,r.shift||'otro'))throw Error('Revisa el periodo y los importes del historial. Cada mes debe aparecer una sola vez.');
+  seen.add(r.period);const difference=r.gross-r.net;
+  let earnings=[{name:'Bruto mensual (resumen)',amount:r.gross}],deductions=[],employerContributions=[],kind='resumen',notes='Histórico mensual importado. Fecha exacta de cobro y devengos individuales no disponibles.';
+  if(v2&&r.earnings!==undefined){
+   earnings=lines(r.earnings);deductions=lines(r.deductionLines,true);employerContributions=lines(r.employerContributions||[]);
+   if(!Object.hasOwn(payrollKinds,r.kind)||r.kind==='resumen'||earnings.reduce((a,x)=>a+x.amount,0)!==r.gross||deductions.reduce((a,x)=>a+x.amount,0)!==difference)throw Error('Los conceptos no coinciden con bruto y líquido.');
+   kind=r.kind;notes='Desglose de recibo de nómina. Fecha exacta de cobro no indicada.';
+  }else if(v2){
+   if(r.deductions!==difference)throw Error('Las retenciones deben coincidir con bruto menos neto.');
+   if(difference)deductions.push({name:'Retenciones sin desglose (histórico)',amount:difference,category:'unknown'});
+  }else{
+   if(!money(r.irpf)||r.irpf>difference)throw Error('Importes del historial incorrectos.');
+   // Legacy spreadsheet used the entire difference as IRPF. Do not invent a fiscal breakdown.
+   if(r.irpf===difference){if(difference)deductions.push({name:'Retenciones sin desglose (histórico)',amount:difference,category:'unknown'});}
+   else {if(r.irpf)deductions.push({name:'IRPF (resumen)',amount:r.irpf,category:'irpf'});if(difference-r.irpf)deductions.push({name:'Retenciones sin desglose (histórico)',amount:difference-r.irpf,category:'unknown'});}
+  }
+  return {period:r.period,gross:r.gross,net:r.net,shift:r.shift||'otro',kind,earnings,deductions,employerContributions,notes};
  }).sort((a,b)=>a.period.localeCompare(b.period));
 }
 export function previewPayrollImport(s,input){
@@ -25,11 +50,7 @@ export function previewPayrollImport(s,input){
 }
 export function mergePayrollImport(s,input){
  const result=previewPayrollImport(s,input);
- for(const r of result.add){
-  const deductions=[];if(r.irpf)deductions.push({name:'IRPF (resumen)',amount:r.irpf});
-  const rest=r.gross-r.net-r.irpf;if(rest)deductions.push({name:'Otras deducciones (diferencia)',amount:rest});
-  savePayroll(s,{id:uid(),period:r.period,date:'',kind:'resumen',shift:r.shift,account:'',earnings:[{name:'Bruto mensual (resumen)',amount:r.gross}],deductions,attachment:null,notes:'Histórico mensual importado. Fecha exacta de cobro y devengos individuales no disponibles.',source:'history-import'});
- }
+ for(const r of result.add){const {gross,net,...fields}=r;savePayroll(s,{id:uid(),...fields,date:'',account:'',attachment:null,source:'history-import-v2'})}
  return {added:result.add.length,skipped:result.skipped.length};
 }
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();

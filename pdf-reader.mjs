@@ -1,5 +1,5 @@
-// RELEASE:040 — load the bundled, pinned PDF.js only when requested.
-import {parsePayrollText,parseMadridPayroll} from './payroll.mjs?v=040';
+// RELEASE:050 — load the bundled, pinned PDF.js only when requested.
+import {parsePayrollText,parseMadridPayroll} from './payroll.mjs?v=050';
 const VENDOR='./vendor/pdfjs-5.6.205/';
 export function positionedRows(items){
  const positioned=items.filter(x=>typeof x.str==='string'&&x.str.trim()).map(x=>({text:x.str,x:x.transform?.[4]??0,y:x.transform?.[5]??0,width:x.width??0})).sort((a,b)=>b.y-a.y||a.x-b.x);

@@ -1,4 +1,4 @@
-export const VERSION='0.4.0 DEV';
+export const VERSION='0.5.0 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -124,7 +124,30 @@ export function metrics(s,m,cutoff=monthEnd(m)){
  const categories=Object.create(null);for(const t of tx.filter(t=>t.type==='expense'))categories[t.category]=(categories[t.category]||0)+t.amount;
  return {income,expense,saving:income-expense,rate:income>0?(income-expense)/income*100:null,adjustment,categories,count:tx.length};
 }
-export function payrollTotal(p){const gross=sum(p.earnings,x=>x.amount),deductions=sum(p.deductions,x=>x.amount);return {gross,deductions,net:gross-deductions,irpf:sum(p.deductions.filter(x=>/irpf/i.test(x.name)||/^\/401\s*·/.test(x.name)),x=>x.amount)}}
+export const deductionCategories=Object.freeze({irpf:'IRPF',social:'Seguridad Social',other:'Otras deducciones',unknown:'Retenciones sin desglose'});
+export function deductionCategory(line){
+ if(Object.hasOwn(deductionCategories,line.category))return line.category;
+ const n=String(line.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(/sin desglose|sin clasificar|no desglos|diferencia|otras deducciones \(pdf\)/.test(n))return 'unknown';
+ if(/\bi\.?\s*r\.?\s*p\.?\s*f\b|^\/401\b/.test(n))return 'irpf';
+ if(/seguridad social|cotizaci|cont[. ]?\s*comunes|contingencias|formac|desempleo|\bmei\b|jubilacion anticipada|^\/(350|380)\b/.test(n))return 'social';
+ return 'other';
+}
+// v0.3/0.4 imported the spreadsheet's gross-minus-net column as IRPF.
+// Only the exact legacy imported all-deductions line is corrected; manual entries are untouched.
+export function normalizeLegacyPayroll(p){
+ if(p.source==='history-import'&&p.kind==='resumen'&&Array.isArray(p.deductions)&&p.deductions.length===1&&p.deductions[0].name==='IRPF (resumen)'&&!p.deductions[0].category){
+  p.deductions=[{name:'Retenciones sin desglose (histórico)',amount:p.deductions[0].amount,category:'unknown'}];
+  p.notes=(p.notes?p.notes+' ':'')+'El histórico no distingue IRPF de las demás deducciones.';
+ }
+ return p;
+}
+export function payrollTotal(p){const gross=sum(p.earnings,x=>x.amount),deductions=sum(p.deductions,x=>x.amount);return {gross,deductions,net:gross-deductions,irpf:sum(p.deductions.filter(x=>deductionCategory(x)==='irpf'),x=>x.amount)}}
+export function payrollDeductions(p){
+ const totals={irpf:0,social:0,other:0,unknown:0,employer:sum(p.employerContributions||[],x=>x.amount)};
+ for(const line of p.deductions)totals[deductionCategory(line)]+=line.amount;
+ return totals;
+}
 export function payrollTransaction(p){return {id:'pay-'+p.id,type:'income',date:p.date,description:'Nómina · '+monthLabel(p.period),account:p.account,category:'Nómina',amount:payrollTotal(p).net,origin:'payroll',originId:p.id,notes:p.notes||''}}
 export function savePayroll(s,p){
  if(!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date)))throw Error('Indica un periodo y la fecha real de cobro si vinculas una cuenta.');
@@ -237,6 +260,18 @@ export function templateDraft(t,date=today()){
 export function settlePending(s,id,amount,date,account){const p=s.pending.find(x=>x.id===id);if(!p)throw Error('Retribución no encontrada');const left=p.amount-sum(p.payments,x=>x.amount);if(!Number.isSafeInteger(amount)||amount<=0||amount>left)throw Error('El importe supera la cantidad pendiente o no es válido');if(!validDate(date))throw Error('Fecha incorrecta');const pid=uid();if(account){const t={id:'pending-'+pid,description:p.description,type:'income',date,account,category:'Otros ingresos',amount,origin:'pending',originId:p.id};validateTx(s,t);s.transactions.push(t)}p.payments.push({id:pid,amount,date,account:account||''})}
 export function removePayment(s,pid,paymentId){let p=s.pending.find(x=>x.id===pid);if(p)p.payments=p.payments.filter(x=>x.id!==paymentId);s.transactions=s.transactions.filter(x=>x.id!=='pending-'+paymentId)}
 export function removeTx(s,id){const t=s.transactions.find(x=>x.id===id);if(t?.origin==='payroll'||t?.origin==='pending')throw Error('Modifica el registro desde Nóminas para mantener la coherencia.');if(t?.origin==='recurring'){const r=s.recurring.find(x=>x.id===t.originId);if(r)r.skipped=[...new Set([...(r.skipped||[]),t.date])]}s.transactions=s.transactions.filter(x=>x.id!==id)}
+export function saveAccount(s,account,{current=null,date=today()}={}){
+ if(!Object.hasOwn(types,account.type)||account.type==='credit'||!Number.isSafeInteger(account.opening)||!account.name?.trim())throw Error('Revisa el tipo, nombre y saldo inicial.');
+ const old=s.accounts.find(a=>a.id===account.id);
+ if(s.cards.some(c=>c.account===account.id)&&!['bank','cash','savings'].includes(account.type))throw Error('Esta cuenta tiene tarjetas asociadas. Mantén un tipo compatible (bancaria, ahorro o efectivo), o desvincula primero las tarjetas.');
+ s.accounts=old?s.accounts.map(a=>a.id===account.id?{...a,...account}:a):s.accounts.concat(account);
+ if(current!==null){
+  if(!Number.isSafeInteger(current))throw Error('El nuevo saldo actual no es válido.');
+  const delta=current-balance(s,account.id,date);
+  if(delta){const tx={id:uid(),type:'adjustment',date,account:account.id,amount:delta,description:'Ajuste de saldo',category:''};validateTx(s,tx);s.transactions.push(tx)}
+ }
+ return account;
+}
 export function references(s,id){return s.transactions.some(t=>t.account===id||t.to===id||t.card===id)||s.cards.some(c=>c.account===id)||s.goals.some(g=>g.account===id)||s.payrolls.some(p=>p.account===id)||s.recurring.some(r=>r.account===id||r.to===id||r.card===id)||(s.templates||[]).some(t=>t.account===id||t.to===id||t.card===id)||s.pending.some(p=>p.payments.some(x=>x.account===id))}
 export function validateBackup(input){return validateState(structuredClone(input))}
 export function validateState(s){const fail=()=>{throw Error('Copia de seguridad incompatible o con datos incoherentes.')};if(!s||s.schema!==1)fail();if(s.revision!==undefined&&(!Number.isSafeInteger(s.revision)||s.revision<0))fail();
@@ -254,6 +289,8 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  if(s.goals.some(g=>!name(g.name)||!positive(g.target)||!integer(g.saved)||g.saved<0||!integer(g.monthly)||g.monthly<0||(g.account&&!has(g.account))||(g.deadline&&!validDate(g.deadline))))fail();
  if(s.payrolls.some(p=>!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date))||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||(p.shift!==undefined&&typeof p.shift!=='string')||[...p.earnings,...p.deductions].some(x=>!name(x.name)||!positive(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!p.attachment.data.startsWith('data:application/pdf;base64,')))))fail();
  if(s.payrolls.some(p=>p.employerContributions!==undefined&&(!Array.isArray(p.employerContributions)||p.employerContributions.some(x=>!x||!name(x.name)||!positive(x.amount)))))fail();
+ if(s.payrolls.some(p=>p.deductions.some(x=>x.category!==undefined&&!Object.hasOwn(deductionCategories,x.category))))fail();
+ s.payrolls.forEach(normalizeLegacyPayroll);
  if(s.payrolls.some(p=>p.kind==='resumen'&&s.payrolls.some(q=>q.id!==p.id&&q.period===p.period)))fail();
  for(const p of s.payrolls){const t=s.transactions.find(t=>t.id==='pay-'+p.id);if(p.account?(!t||t.amount!==payrollTotal(p).net||t.account!==p.account||t.date!==p.date||t.type!=='income'||t.origin!=='payroll'||t.originId!==p.id):!!t)fail()}
  if(s.pending.some(p=>!name(p.description)||!positive(p.amount)||!validDate(p.date)||!Array.isArray(p.payments)||!unique(p.payments)||p.payments.some(x=>!positive(x.amount)||!validDate(x.date)||(x.account&&!has(x.account)))||sum(p.payments,x=>x.amount)>p.amount))fail();

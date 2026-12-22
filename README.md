@@ -1,4 +1,4 @@
-# MONEDERO — v0.4.0 DEV
+# MONEDERO — v0.5.0 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.4.0 DEV"
+git commit -m "MONEDERO v0.5.0 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -59,7 +59,7 @@ Todos los cálculos monetarios utilizan céntimos enteros. Los campos de dinero 
 - Los objetivos manuales son anotaciones; no añaden activos. Una cuenta puede servir como referencia, pero evita atribuir su saldo completo a varios objetivos si quieres un reparto real.
 - Las previsiones de objetivos usan aportaciones constantes sin rendimiento, inflación ni fiscalidad.
 - Las nóminas con cuenta vinculada registran solo el neto; la deducción del IRPF no se vuelve a contar como gasto.
-- Las retenciones identificadas como IRPF se suman por nombre de concepto; no es una auditoría fiscal ni deducción automática.
+- Los descuentos se clasifican en IRPF, Seguridad Social, otras deducciones y retenciones sin desglose. Solo se suma como IRPF lo identificado explícitamente. No es una auditoría fiscal.
 
 ## Privacidad, uso y limitaciones
 
@@ -134,3 +134,19 @@ El ZIP de código no incluye nóminas ni registros personales. El fichero de imp
 ### Validación DEV 0.4.0
 
 61 pruebas automatizadas superadas (incluido PDF ficticio de estructura municipal, importes patronales excluidos del neto, simulación táctil de pulsación larga y arrastre, selección y reordenamiento, vinculación/reasignación de ingresos y protección de duplicados). Se verificó localmente un PDF real facilitado por el usuario: 7 abonos, 4 deducciones, 4 aportaciones empresariales; totales reconciliados. El documento real y sus importes no se incluyen en el código ni en las pruebas. Pendiente comprobar gestos físicos y diseño en Safari/iPhone.
+
+
+## Novedades 0.5.0 DEV
+
+- Observatorio salarial: gráfica interactiva bruto/neto para los doce meses, selector de año independiente, detalle del mes, media mensual, comparativa anual e interanual por meses comunes.
+- Retenciones totales separadas del IRPF, Seguridad Social, otras deducciones y partidas sin desglose; cotizaciones empresariales informativas. El formulario permite añadir conceptos en cada grupo; el lector PDF los clasifica.
+- Histórico: los archivos v1 que etiquetaron bruto menos neto como IRPF se corrigen al importar; la apertura de una base antigua reclasifica exactamente la partida íntegra importada como IRPF del resumen, sin modificar importes ni movimientos. El histórico v2 incorpora tanto meses sin desglose como recibos detallados. Importación no destructiva, sin duplicados por periodo.
+- Inicio: sin tiradores visibles ni instrucciones superpuestas. Icono de personalización en la cabecera de Inicio; la configuración general permanece en Más y en la barra lateral. Pulsación prolongada y arrastre; Alt+flecha arriba/abajo si la tarjeta tiene el foco.
+- Cuentas: edición conservando su ID y referencias, incluidos cambios de tipo compatibles con tarjetas. Saldo inicial editable y corrección opcional del saldo actual mediante un movimiento de ajuste. No se altera el historial de ingresos/gastos. Las cuentas y el patrimonio de Inicio muestran los saldos actuales.
+- Los saldos se derivan de una única base local; cada cambio actualiza vistas, previsiones, objetivos y patrimonio. No existe conexión bancaria ni sincronización entre dispositivos.
+- 66 pruebas automatizadas superadas. Lectura del PDF real e importación histórica comprobadas de forma privada; pendiente validación visual y física en Safari/iPhone.
+
+### Importar el histórico privado
+
+En Nóminas → Importar historial, selecciona el JSON privado v2, que se entrega por separado. Los meses ya registrados se omiten, no se crean movimientos y no se cambia ningún saldo. Si ya tenías enero de 2021 a noviembre de 2026 importados, se mantendrán y la clasificación errónea se corregirá al abrir/guardar. Revisa las nóminas ya existentes antes de reemplazarlas manualmente; el importador no sustituye registros.
+No subir el JSON, los PDF u hojas de nóminas a GitHub.

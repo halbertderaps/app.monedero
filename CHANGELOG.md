@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 0.5.0 DEV
+- Observatorio salarial con ingresos bruto/neto por mes, selector anual, desglose de retenciones y comparación entre años.
+- Migración conservadora de retenciones históricas mal identificadas como IRPF; importación v2 privada sin duplicados ni cambios de saldo.
+- Inicio más limpio, personalización en cabecera, gestos y control por teclado.
+- Edición de cuentas referenciadas con validación de compatibilidad; ajuste opcional de saldo actual y recálculo de todas las vistas.
+- 66 pruebas automatizadas superadas, extracción del PDF real e importación privada verificadas. Validación visual en iPhone pendiente.
+
 ## 0.4.0 DEV
 - Configuración accesible desde cabecera; pantalla de inicio configurable con 15 tarjetas, selección de favoritas, orden local y restablecimiento de selección.
 - Reordenación por pulsación prolongada y arrastre, desplazamiento automático, animaciones de posición y alternativa accesible Subir/Bajar.
