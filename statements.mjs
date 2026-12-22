@@ -1,9 +1,22 @@
-// RELEASE:070
-import * as C from './core.mjs?v=070';
+// RELEASE:071
+import * as C from './core.mjs?v=071';
 export const normalizeConcept=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const dayDiff=(a,b)=>Math.abs(Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000;
 export function impact(t,id){if(t.account===id)return t.type==='expense'||t.type==='transfer'?-t.amount:t.amount;if(t.type==='transfer'&&t.to===id)return t.amount;return 0}
 export function accountTransactions(s,id){const c=s.cards.find(x=>x.id===id);return c?.type==='debit'?s.transactions.filter(t=>t.card===id):s.transactions.filter(t=>impact(t,id)!==0)}
+// The same account scope is used by the global and per-account histories.
+export function movementRoute(s,t){
+ const card=s.cards.find(c=>c.id===(t.card||t.account));
+ const origin=C.accountName(s,t.account);
+ if(t.type==='transfer')return origin+' → '+C.accountName(s,t.to);
+ if(!card)return origin;
+ const label=card.name+' · '+(card.type==='credit'?'Crédito':'Débito');
+ return card.type==='credit'?label:origin+' · '+label;
+}
+export function historyRows(s,{month=C.monthNow(),period='selected',type='',account='',category='',q=''}={}){
+ const query=normalizeConcept(q),byAccount=account?new Set(accountTransactions(s,account).map(t=>t.id)):null;
+ return C.sortTransactions(s.transactions.filter(t=>(period==='all'||t.date.startsWith(month))&&(!type||C.transactionKind(t)===type)&&(!byAccount||byAccount.has(t.id))&&(!category||t.category===category)&&(!query||[t.description,t.category,t.notes,movementRoute(s,t)].some(v=>normalizeConcept(v).includes(query)))));
+}
 export const statementAccount=(s,id)=>C.accountList(s).find(a=>a.id===id&&['bank','cash','savings','investment','credit'].includes(a.type));
 const fingerprint=row=>JSON.stringify([row.date,row.valueDate||'',normalizeConcept(row.description),row.amount,row.balance]);
 const sameConcept=(a,b)=>{a=normalizeConcept(a);b=normalizeConcept(b);return !!a&&!!b&&(a===b||Math.min(a.length,b.length)>=8&&(a.includes(b)||b.includes(a)))};
@@ -32,22 +45,52 @@ export function saveStatementRule(s,pattern,category,type='expense',id=''){
 export function removeStatementRule(s,id){s.statementRules=(s.statementRules||[]).filter(x=>x.id!==id)}
 const snapshot=t=>JSON.stringify([t.id,t.type,t.date,t.account,t.to||'',t.card||'',t.amount,t.description||'',t.category||'',t.notes||'',t.origin||'',t.originId||'']);
 const activeImports=s=>(s.statementImports||[]).filter(b=>!b.reversed);
-function knownEntry(s,account,row){const entries=activeImports(s).filter(b=>b.account===account).flatMap(b=>b.entries).filter(x=>x.key===row.key&&x.date===row.date&&x.amount===row.amount);
- return entries.map(x=>({entry:x,tx:s.transactions.find(t=>t.id===x.txId)})).reverse().find(x=>x.tx&&impact(x.tx,account)===row.amount&&dayDiff(x.tx.date,row.date)<=3)|| (entries.length?{entry:entries.at(-1),tx:null}:null)}
+function addIndex(map,key,value){if(!map.has(key))map.set(key,[]);map.get(key).push(value)}
+function knownEntry(index,txById,account,row){
+ const entries=index.get(row.key)||[];
+ const matching=entries.filter(x=>x.date===row.date&&x.amount===row.amount);
+ for(let i=matching.length-1;i>=0;i--){const entry=matching[i],tx=txById.get(entry.txId);if(tx&&impact(tx,account)===row.amount&&dayDiff(tx.date,row.date)<=3)return {entry,tx}}
+ return matching.length?{entry:matching.at(-1),tx:null}:null;
+}
 function matchLabel(s,t){return C.dateLabel(t.date)+' · '+t.description+' · '+C.transactionKinds[C.transactionKind(t)]}
 function reportCheck(s,account,report){
+ if(!report||typeof report!=='object')throw Error('Extracto no válido.');
  const a=statementAccount(s,account);if(!a)throw Error('Selecciona una cuenta bancaria o tarjeta de crédito.');
  if(report.kind==='credit'&&a.type!=='credit'||report.kind==='account'&&a.type==='credit')throw Error('El extracto no corresponde al tipo de cuenta seleccionado.');
+ if(!['XLS','XLSX','CSV'].includes(report.format)||!['account','credit','unknown'].includes(report.kind)||!['verified','inconsistent','unavailable'].includes(report.balanceState)||![report.opening,report.closing].every(n=>n===null||Number.isSafeInteger(n)))throw Error('El formato o los saldos del extracto no son válidos.');
  if(!Array.isArray(report.rows)||!report.rows.length||report.rows.length>5000)throw Error('El extracto no contiene un número válido de movimientos.');
- for(const r of report.rows)if(!C.validDate(r.date)||r.date>C.today()||!Number.isSafeInteger(r.amount)||!r.amount||typeof r.description!=='string'||!r.description.trim()||r.description.length>500)throw Error('Hay movimientos con fechas futuras o importes no válidos.');
+ for(const r of report.rows)if(!r||!C.validDate(r.date)||r.date>C.today()||!Number.isSafeInteger(r.amount)||!r.amount||typeof r.description!=='string'||!r.description.trim()||r.description.length>500||r.valueDate&&!C.validDate(r.valueDate)||!(r.balance===null||Number.isSafeInteger(r.balance)))throw Error('Hay movimientos con fechas futuras o importes no válidos.');
+ const dates=report.rows.map(r=>r.date).sort();
+ if(report.start!==dates[0]||report.end!==dates.at(-1))throw Error('Las fechas del extracto no coinciden con sus movimientos.');
+ if(report.balanceState==='verified'){
+  let balance=report.opening;const chain=rows=>{let n=balance;return Number.isSafeInteger(n)&&rows.every((r,i)=>{n+=r.amount;return Number.isSafeInteger(n)&&r.balance===n&&(!i||r.date>=rows[i-1].date)})&&n===report.closing};
+  if(!chain(report.rows)&&!chain([...report.rows].reverse()))throw Error('Los saldos del extracto no forman una secuencia verificable.');
+ }else if(report.opening!==null||report.closing!==null)throw Error('No se puede utilizar un saldo de extracto no verificado.');
  return a;
 }
 export function previewStatement(s,account,report){
  const a=reportCheck(s,account,report),rows=statementRows(report),used=new Set();
- const relevant=s.transactions.filter(t=>impact(t,account)!==0);
+ const knownIndex=new Map(),relevant=new Map(),opposing=new Map(),crossIndex=new Map(),txById=new Map(s.transactions.map(t=>[t.id,t]));
+ const linkedCreditIDs=new Set(s.cards.filter(c=>c.type==='credit'&&(c.account===account||c.id===account)).map(c=>c.id===account?c.account:c.id));
+ const counterpartAccounts=C.accountList(s).filter(x=>x.id!==account&&['bank','cash','savings','investment','credit'].includes(x.type));
+ const payrollCandidates=a.type==='credit'?[]:s.payrolls.filter(p=>!p.account).map(p=>({p,net:C.payrollTotal(p).net}));
+ const sharedCandidates=a.type==='credit'?[]:(s.sharedExpenses||[]).map(g=>({g,info:C.sharedDetails(s,g)}));
+ const recurringByDate=new Map(),activeRules=(s.recurring||[]).filter(r=>r.active&&(r.account===account||r.type==='transfer'&&r.to===account));
+ const now=C.today();
+ for(const b of activeImports(s))if(b.account===account)for(const e of b.entries)addIndex(knownIndex,e.key,e);
+ for(const t of s.transactions){
+  const n=impact(t,account),own=impact(t,t.account);if(n)addIndex(relevant,n,t);
+  if(!t.origin&&['income','expense','adjustment'].includes(t.type)&&t.account!==account)addIndex(opposing,-own,t);
+  if(linkedCreditIDs.has(t.account)&&t.type!=='transfer')addIndex(crossIndex,own,t);
+ }
+ const recurringAt=date=>{
+  if(!recurringByDate.has(date)){const entries=[];for(const r of activeRules){try{const p=C.previewRecurringDate(s,r.id,date,{},now);if(!p.processed&&impact(p.transaction,account)!==0)entries.push({r,p})}catch{}}recurringByDate.set(date,entries)}
+  return recurringByDate.get(date);
+ };
+
  const entries=rows.map(row=>{
-  const n=normalizeConcept(row.description),known=knownEntry(s,account,row),category=pickedCategory(s,row);
-  const candidates=relevant.filter(t=>impact(t,account)===row.amount&&dayDiff(t.date,row.date)<=3).sort((a,b)=>dayDiff(a.date,row.date)-dayDiff(b.date,row.date));
+  const n=normalizeConcept(row.description),known=knownEntry(knownIndex,txById,account,row),category=pickedCategory(s,row);
+  const candidates=(relevant.get(row.amount)||[]).filter(t=>dayDiff(t.date,row.date)<=3).sort((a,b)=>dayDiff(a.date,row.date)-dayDiff(b.date,row.date));
   const options=[{value:'skip',label:'No importar / revisar después'},{value:'new',label:a.type==='credit'&&row.amount>0?'Registrar abono de tarjeta (ajuste)':'Registrar nuevo movimiento'}];
   let reason='',choice='new',status='new';
   if(known?.tx){status='known';reason='Ya consta en un extracto importado.';choice='skip'}
@@ -59,23 +102,22 @@ export function previewStatement(s,account,report){
    if(exact.length===1&&!used.has(exact[0].id)){choice='link:'+exact[0].id;used.add(exact[0].id);status='match';reason='Coincidencia probable: comprueba antes de vincular.'}
   }
   // Existing corresponding payment in another account: only a same-date ordinary entry can be explicitly transformed into a transfer.
-  const opposite=s.transactions.filter(t=>!t.origin&&['income','expense','adjustment'].includes(t.type)&&t.account!==account&&impact(t,t.account)===-row.amount&&dayDiff(t.date,row.date)<=3);
+  const opposite=(opposing.get(row.amount)||[]).filter(t=>dayDiff(t.date,row.date)<=3);
   const transferHint=/traspaso|transferencia|liquidaci|pago tarjeta|recibo tarjeta|myinvestor|aportacion/.test(n)||a.type==='credit'&&row.amount>0;
   if(transferHint||opposite.length){
    for(const t of (transferHint?opposite:[]).filter(t=>t.date===row.date&&['income','expense'].includes(t.type)&&!t.card&&statementAccount(s,t.account)).slice(0,15))options.push({value:'pair:'+t.id,label:'Convertir contraparte en traspaso · '+C.accountName(s,t.account)+' · '+t.description});
-   if(transferHint){for(const other of C.accountList(s).filter(x=>x.id!==account&&statementAccount(s,x.id)))options.push({value:'transfer:'+other.id,label:(row.amount<0?'Traspasar a · ':'Traspaso desde · ')+other.name})}
+   if(transferHint){for(const other of counterpartAccounts)options.push({value:'transfer:'+other.id,label:(row.amount<0?'Traspasar a · ':'Traspaso desde · ')+other.name})}
    if(!known&&!candidates.length&&transferHint){choice='skip';status='review';reason='Posible traspaso o liquidación de tarjeta; verifica el destino.'}
    else if(!known&&!candidates.length&&opposite.length){choice='skip';status='review';reason='Hay un movimiento de signo contrario en otra cuenta: posible traspaso o reembolso.'}
   }
-  const linkedCreditIDs=new Set(s.cards.filter(c=>c.type==='credit'&&(c.account===account||c.id===account)).map(c=>c.id===account?c.account:c.id));
-  const crossSame=s.transactions.find(t=>linkedCreditIDs.has(t.account)&&t.type!=='transfer'&&impact(t,t.account)===row.amount&&t.date===row.date);
+  const crossSame=(crossIndex.get(row.amount)||[]).find(t=>t.date===row.date);
   if(crossSame&&!known&&!candidates.length&&status==='new'){choice='skip';status='review';reason='Existe el mismo importe y fecha en la cuenta o tarjeta de crédito vinculada; comprueba que son compras diferentes.'}
   if(a.type!=='credit'&&row.amount>0){
-   for(const p of s.payrolls.filter(p=>!p.account&&C.payrollTotal(p).net===row.amount&&(p.date?dayDiff(p.date,row.date)<=3:p.period===row.date.slice(0,7))).slice(0,10))options.push({value:'payroll:'+p.id,label:'Vincular a nómina · '+C.monthLabel(p.period)});
-   for(const g of s.sharedExpenses||[]){const info=C.sharedDetails(s,g);if(!info.tx||row.date<info.tx.date)continue;for(const p of info.parts.filter(p=>p.pending>=row.amount)){if(/bizum|reembols|devoluc/.test(n)||n.includes(normalizeConcept(p.name))||p.pending===row.amount)options.push({value:'shared:'+g.id+':'+p.id,label:'Cobro de reparto · '+info.tx.description+' · '+p.name+' ('+C.euros(p.pending)+')'})}}
+   for(const p of payrollCandidates.filter(({p,net})=>net===row.amount&&(p.date?dayDiff(p.date,row.date)<=3:p.period===row.date.slice(0,7))).slice(0,10).map(({p})=>p))options.push({value:'payroll:'+p.id,label:'Vincular a nómina · '+C.monthLabel(p.period)});
+   for(const {g,info} of sharedCandidates){if(!info.tx||row.date<info.tx.date)continue;for(const p of info.parts.filter(p=>p.pending>=row.amount)){if(/bizum|reembols|devoluc/.test(n)||n.includes(normalizeConcept(p.name))||p.pending===row.amount)options.push({value:'shared:'+g.id+':'+p.id,label:'Cobro de reparto · '+info.tx.description+' · '+p.name+' ('+C.euros(p.pending)+')'})}}
    if(!known&&!candidates.length&&options.some(o=>/^payroll:|^shared:/.test(o.value))){choice='skip';status='review';reason='Posible nómina o cobro de gasto compartido sin vincular.'}
   }
-  for(const r of s.recurring||[]){if(!r.active)continue;let p;try{p=C.previewRecurringDate(s,r.id,row.date,{},C.today())}catch{continue}if(!p.processed&&impact(p.transaction,account)!==0&&Math.sign(impact(p.transaction,account))===Math.sign(row.amount)&&(Math.abs(impact(p.transaction,account))===Math.abs(row.amount)||sameConcept(r.description,row.description))){options.push({value:'rule:'+r.id,label:'Registrar vencimiento de regla · '+r.description+' ('+C.euros(r.amount)+')'})}}
+  for(const {r,p} of recurringAt(row.date)){if(Math.sign(impact(p.transaction,account))===Math.sign(row.amount)&&(Math.abs(impact(p.transaction,account))===Math.abs(row.amount)||sameConcept(r.description,row.description))){options.push({value:'rule:'+r.id,label:'Registrar vencimiento de regla · '+r.description+' ('+C.euros(r.amount)+')'})}}
   if(!known&&!candidates.length&&options.some(o=>o.value.startsWith('rule:'))){choice='skip';status='review';reason='Posible vencimiento programado; regístralo desde su regla para evitar duplicados.'}
   if(a.type!=='credit'&&row.amount>0&&!known&&!candidates.length&&/bizum|reembols|devoluc/.test(n)&&status==='new'){choice='skip';status='review';reason='Posible devolución o Bizum. Confirma si es ingreso real o vincúlalo a un reparto.'}
   if(a.type==='credit'&&row.amount>0&&!known&&!candidates.length){choice='skip';status='review';reason='Abono en tarjeta: confirma ajuste o liquidación desde el banco, no ingreso ordinario.'}
@@ -91,7 +133,7 @@ const ordinary=(row,account,category,credit)=>({id:C.uid(),type:credit&&row.amou
 function transfer(row,account,other,id=C.uid()){return {id,type:'transfer',date:row.date,description:row.description.slice(0,160),account:row.amount<0?account:other,to:row.amount<0?other:account,amount:Math.abs(row.amount),category:'',notes:'Traspaso conciliado con extracto'}}
 export function projectedStatement(s,account,report,selections){
  const ending=report.end;if(!C.validDate(ending))return {calculated:null,difference:null};let calculated=C.balance(s,account,ending);
- for(const row of statementRows(report)){const action=selections[row.rowId]?.action||'skip';if(action==='skip'||action.startsWith('link:'))continue;if(row.date<=ending)calculated+=row.amount}
+ for(const [i,row] of report.rows.entries()){const action=selections[String(i)]?.action||'skip';if(action==='skip'||action.startsWith('link:'))continue;if(row.date<=ending)calculated+=row.amount}
  return {calculated,difference:report.closing===null?null:report.closing-calculated};
 }
 function commitStatementDraft(s,account,report,selections){
@@ -124,7 +166,7 @@ function reverseStatementDraft(s,id){
   const t=s.transactions.find(x=>x.id===e.txId);if(!t)continue;
   if(referenced.has(t.id)||snapshot(t)!==e.snapshot){retained++;continue}
   const r=e.restore;
-  if(r?.kind==='pair'){if(t.type!=='transfer'||r.before.id!==t.id||r.before.origin||!['income','expense'].includes(r.before.type)){retained++;continue}C.validateTx(s,r.before);s.transactions=s.transactions.map(x=>x.id===t.id?structuredClone(r.before):x);restored++}
+  if(r?.kind==='pair'){if(t.type!=='transfer'||r.before.id!==t.id||r.before.origin||!['income','expense'].includes(r.before.type)){retained++;continue}try{C.validateTx(s,r.before)}catch{retained++;continue}s.transactions=s.transactions.map(x=>x.id===t.id?structuredClone(r.before):x);restored++}
   else if(r?.kind==='payroll'){const p=s.payrolls.find(x=>x.id===r.id);if(!p||t.origin!=='payroll'||t.originId!==r.id){retained++;continue}C.savePayroll(s,{...p,account:r.account,date:r.date});restored++}
   else if(r?.kind==='shared'){const g=(s.sharedExpenses||[]).find(x=>x.id===r.group);if(!g||!g.payments.some(p=>p.id===r.payment&&p.txId===t.id)){retained++;continue}C.removeSharedPayment(s,r.group,r.payment);removed++}
   else if(r?.kind==='rule'&&t.origin==='recurring'){if(s.recurring.some(x=>x.id===t.originId&&x.active&&x.mode==='auto')){retained++;continue}s.transactions=s.transactions.filter(x=>x.id!==t.id);removed++}

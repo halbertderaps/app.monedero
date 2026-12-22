@@ -1,4 +1,4 @@
-# MONEDERO — v0.7.0 DEV
+# MONEDERO — v0.7.1 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.7.0 DEV"
+git commit -m "MONEDERO v0.7.1 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -196,3 +196,16 @@ No subir el JSON, los PDF u hojas de nóminas a GitHub.
 - No se importan los metadatos de cabecera (titular, PAN, IBAN). Se procesan los conceptos bancarios eliminando secuencias reconocibles de números de cuenta o tarjetas; las descripciones pueden contener otra información personal. Las copias JSON incluyen historial de importaciones y reglas, y deben guardarse de forma privada.
 - Los datos reales usados de manera privada para verificar el lector no se incluyen en el código ni en las pruebas distribuidas. No se conectan bancos ni se ejecutan operaciones bancarias.
 - 98 pruebas automatizadas (incluido flujo simulado de cuenta, vista previa, confirmación y reversión); verificación privada de ambos extractos XLS reales (48 operaciones, cierre de cuenta exacto, reimportación y reversión). Pendiente comprobación visual en Safari/iPhone real.
+
+
+## Mantenimiento 0.7.1 DEV
+
+- Inicio: hasta diez movimientos del mes seleccionado, ordenados por fecha y, cuando coincide, por orden inverso de incorporación. Se indican la tarjeta y su tipo incluso si el gasto está asociado directamente a la cuenta de crédito. No se inventan horas de operación.
+- Historial general: «Ver todos» desde Inicio abre el mes sin filtros antiguos; los filtros existentes incluyen cuentas y tarjetas de débito/crédito. Búsqueda sin distinción de acentos. El resumen mensual se distingue de los resultados filtrados y la exportación desde Historial respeta los filtros; la exportación en Configuración conserva el historial completo.
+- Detalle: misma ordenación, fechas personalizadas coherentes, barras de valor cero sin altura ficticia y mejor identificación del medio de pago.
+- Conciliación: índices locales para coincidencias y movimientos conocidos, sin modificar las decisiones por defecto; verificación de fechas y secuencias de saldo antes de importar. La reversión conserva registros cuya restauración dejó de ser compatible con los datos actuales.
+- Privacidad: los gráficos de evolución/distribución, porcentajes y barras de progreso respetan la opción de ocultar importes. Se conservan las preferencias y los datos del esquema v1.
+- PWA: instantánea 071 verificada; la caché 070 se conserva durante esta versión para que una pestaña abierta complete una lectura diferida sin recibir módulos mezclados. No se guardan datos financieros en esta caché de recursos estáticos.
+- Interfaz: alineación de importes, textos largos, selectores y acciones de detalle con superficies táctiles adaptadas; sin incorporar módulos nuevos.
+- **105 pruebas automatizadas superadas**, incluidas operaciones de tarjeta, liquidación, abono, edición, exportación/filtrado en el motor, privacidad, copias, actualización y generación de las ocho pantallas mediante DOM simulado. Los dos extractos Santander reales se verificaron de nuevo en privado (48 registros, 48 reconocidos al reimportar; cierre exacto para la cuenta bancaria).
+- La validación visual y táctil en Safari/iPhone físico queda pendiente. Antes de actualizar, exporta la copia JSON desde Configuración. Instala la versión desde el mismo origen, sin borrar datos de Safari o desinstalar la PWA.

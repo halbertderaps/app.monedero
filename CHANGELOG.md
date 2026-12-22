@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 0.7.1 DEV — mantenimiento
+- Inicio e historial: movimientos de todas las cuentas y tarjetas, diez recientes por mes, ordenación coherente y apertura sin filtros residuales; identificación del medio de pago.
+- Búsqueda normalizada, filtros de cuenta/tarjeta y CSV del historial coherente con la selección; exportación completa desde Configuración.
+- Extractos: búsqueda indexada de coincidencias, validación de rango y saldos, reversión conservadora ante categorías o referencias incompatibles.
+- Revisión de privacidad, importes, textos largos, acciones táctiles, intervalos y gráficos de saldo. No hay módulos nuevos.
+- Actualización PWA coherente y compatibilidad temporal con módulos diferidos de 070; validación de vínculos de nóminas y retribuciones.
+- 105 pruebas automatizadas superadas, dos extractos privados revalidados; pendiente prueba física en iPhone/Safari.
+
 ## 0.7.0 DEV
 - Detalle de cuentas y tarjetas, historial filtrable por mes/año/intervalo, balance, categorías y CSV firmado desde cada cuenta.
 - Lectura local de XLS BIFF8, XLSX y CSV; formatos Santander de cuenta y crédito comprobados con extractos privados, sin incluirlos en la distribución.

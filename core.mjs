@@ -1,4 +1,4 @@
-export const VERSION='0.7.0 DEV';
+export const VERSION='0.7.1 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -93,6 +93,10 @@ export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[
 export const favoriteAccounts=s=>[...s.accounts].sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite));
 export const accountList=s=>[...favoriteAccounts(s),...s.cards.filter(x=>x.type==='credit').map(c=>({id:c.id,name:c.name,type:'credit',opening:-(c.debt||0),color:c.color,institution:'Tarjeta'}))];
 export const accountName=(s,id)=>accountList(s).find(a=>a.id===id)?.name||'Sin cuenta';
+// Date is the accounting date, not a timestamp. For equal dates show the last
+// incorporated entries first without inventing a time of operation.
+export function sortTransactions(items){return [...items].reverse().sort((a,b)=>b.date.localeCompare(a.date))}
+
 export const liability=a=>['debt','credit'].includes(a.type);
 export function balance(s,id,until=today()){
  const a=accountList(s).find(x=>x.id===id);if(!a)return 0;
@@ -446,6 +450,8 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  for(const p of s.payrolls){const t=s.transactions.find(t=>t.id==='pay-'+p.id);if(p.account?(!t||t.amount!==payrollTotal(p).net||t.account!==p.account||t.date!==p.date||t.type!=='income'||t.origin!=='payroll'||t.originId!==p.id):!!t)fail()}
  if(s.pending.some(p=>!name(p.description)||!positive(p.amount)||!validDate(p.date)||!Array.isArray(p.payments)||!unique(p.payments)||p.payments.some(x=>!positive(x.amount)||!validDate(x.date)||(x.account&&!has(x.account)))||sum(p.payments,x=>x.amount)>p.amount))fail();
  for(const p of s.pending)for(const x of p.payments){const t=s.transactions.find(t=>t.id==='pending-'+x.id);if(x.account?(!t||t.amount!==x.amount||t.account!==x.account||t.date!==x.date||t.type!=='income'||t.origin!=='pending'||t.originId!==p.id):!!t)fail()}
+ const linkedPayroll=new Set(s.payrolls.filter(p=>p.account).map(p=>'pay-'+p.id)),linkedPending=new Set(s.pending.flatMap(p=>p.payments.filter(x=>x.account).map(x=>'pending-'+x.id)));
+ if(s.transactions.some(t=>t.origin==='payroll'&&!linkedPayroll.has(t.id)||t.origin==='pending'&&!linkedPending.has(t.id)))fail();
  try{const expected=new Set();for(const g of s.sharedExpenses){validateSharedGroup(s,g,sharedSource(s,g));for(const id of [g.txId,...g.payments.map(p=>p.txId)]){if(expected.has(id))fail();expected.add(id)}}if(s.transactions.some(t=>isSharedTransaction(t)&&!expected.has(t.id)))fail()}catch{fail()}
  try{s.recurring.forEach(r=>validateRule(s,r));s.templates.forEach(t=>validateTemplate(s,t))}catch{fail()}
  s.settings.homeLayout=normalizeHomeLayout(s.settings.homeLayout);

@@ -9,7 +9,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  const modalForm={elements:inputs,dataset:{},submission:{},querySelector(q){return q==='[type=submit]'?submitButton:fieldMock},querySelectorAll(q){return q==='#earnings .salary-row'?salaryRows:[]},addEventListener(type,fn){modalEvents[type]=fn}};
  const NativeFormData=globalThis.FormData;globalThis.FormData=class{constructor(f){this.data=Object.entries(f.submission||{})}[Symbol.iterator](){return this.data[Symbol.iterator]()}};
  const submit=async data=>{modalForm.submission=data;meta.textContent='';await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,false,meta.textContent||'El formulario debe cerrarse al guardar')};
- const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'070'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
+ const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'071'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
  const body={style:{setProperty(k,v){styles.set(k,v)},removeProperty(k){styles.delete(k)}}};
  globalThis.document={querySelector(q){return q==='#app'?app:q==='#toast'?toast:q==='#modal'?dialog:q==='#modal-form'?modalForm:meta},querySelectorAll(){return[]},documentElement:root,body,addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
  globalThis.window={scrollY:240,addEventListener(){},scrollTo(o){restored.push(o.top)},confirm:()=>true};
@@ -45,6 +45,20 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  el.value='1234.56';assert.equal(ui.validateMoneyField(el,true),true);assert.equal(el.value,'1.234,56');
  const positive=ui.moneyControl('amount',100,'required min="0.01"');assert.match(positive,/data-money-sign[^>]*hidden/);
  assert.match(app.innerHTML,/Patrimonio neto/);
+ // Verify the exact reported issue: card purchases appear in Home and all histories.
+ const purchaseDate=(await import('../core.mjs')).today();
+ await ui.handle('tx-new');await submit({description:'Compra crédito revisión',type:'expense',date:purchaseDate,amount:'19,95',account:'credit',category:'Otros',card:'credit',notes:''});
+ await ui.handle('tx-new');await submit({description:'Compra débito revisión',type:'expense',date:purchaseDate,amount:'8,50',account:'bank',category:'Otros',card:'debit',notes:''});
+ const recent=app.innerHTML.split('data-home-card="recent"')[1].split('data-home-card=')[0];
+ assert.match(recent,/Compra crédito revisión/);assert.match(recent,/Compra débito revisión/);assert.match(recent,/· Crédito/);assert.match(recent,/· Débito/);
+ await ui.handle('history-reset');assert.match(app.innerHTML,/Compra crédito revisión/);
+ for(const fn of handlers.change)await fn({target:{dataset:{filter:'account'},value:'debit'}});
+ assert.doesNotMatch(app.innerHTML,/Compra crédito revisión/);assert.match(app.innerHTML,/Compra débito revisión/);
+ await ui.handle('nav:home');await ui.handle('history-reset');assert.match(app.innerHTML,/Compra crédito revisión/);
+ await ui.handle('account-open:credit');assert.match(app.innerHTML,/Compra crédito revisión/);assert.doesNotMatch(app.innerHTML,/Compra débito revisión/);
+ await ui.handle('nav:home');await ui.handle('hide');assert.match(app.innerHTML,/Gráfico oculto por privacidad de importes/);assert.doesNotMatch(app.innerHTML,/role="progressbar"/);
+ await ui.handle('hide');
+
  assert.match(app.innerHTML,/data-home-card="wealth"/);assert.match(app.innerHTML,/header-settings mobile-settings/);assert.doesNotMatch(app.innerHTML,/class="home-widget-tools"/);assert.doesNotMatch(app.innerHTML,/home-custom-toolbar/);assert.match(app.innerHTML,/data-action="home-custom"/);
  await ui.handle('home-custom');assert.match(dialog.innerHTML,/Personalizar pantalla de inicio/);assert.match(dialog.innerHTML,/home-credit/);
  await submit({'home-wealth':'on','home-expense':'on','home-payroll':'on'});
@@ -86,7 +100,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  await ui.handle('nav:payroll');assert.match(app.innerHTML,/mobile-payroll/);assert.match(app.innerHTML,/Ingresar líquido/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Ingresar líquido de nómina/);await submit({account:'bank',date:(await import('../core.mjs')).today()});assert.match(app.innerHTML,/Cambiar cuenta/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Cambiar cuenta de ingreso/);await submit({account:'save',date:(await import('../core.mjs')).today()});await ui.handle('pay-tab:pending');assert.match(app.innerHTML,/Juicios/);await ui.handle('pay-tab:year');assert.match(app.innerHTML,/Desglose de conceptos/);assert.match(app.innerHTML,/Retenciones y cotizaciones/);assert.match(app.innerHTML,/Observatorio salarial/);assert.equal((app.innerHTML.match(/data-action="pay-month:/g)||[]).length,12);
  // Exercise actual form submit handlers against the isolated fictitious ledger.
  const C=await import('../core.mjs');const date=C.today();
- await ui.handle('nav:accounts');assert.match(app.innerHTML,/v0\.7\.0/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
+ await ui.handle('nav:accounts');assert.match(app.innerHTML,/v0\.7\.1/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
  await ui.handle('card-new');assert.match(dialog.innerHTML,/Día estimado de cargo/);await submit({name:'Tarjeta auditada',type:'credit',account:'bank',last4:'1111',color:'#58677b',limit:'500',debt:'0'});assert.match(app.innerHTML,/Tarjeta auditada/);
  await ui.handle('move-tab:history');await ui.handle('tx-new');await submit({description:'Gasto auditado',type:'expense',date,amount:'12,34',account:'bank',category:'Otros',card:'',notes:''});assert.match(app.innerHTML,/Gasto auditado/);
  await ui.handle('move-tab:recurring');await ui.handle('rec-new');await submit({description:'Traspaso auditado',type:'transfer',date,amount:'7,89',account:'bank',to:'save',category:'',card:'',notes:'',frequency:'monthly',end:'',mode:'auto',active:'true'});assert.match(app.innerHTML,/Traspaso auditado/);

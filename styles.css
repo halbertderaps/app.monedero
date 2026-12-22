@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:070 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:071 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -613,3 +613,36 @@ dialog[open]{position:fixed;inset:auto;top:calc(var(--viewport-top,0px) + var(--
 @media(max-width:900px){.detail-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-dashboard{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.account-detail-hero{padding:18px;border-radius:18px}.detail-hero-actions .button{flex:1;min-height:43px;padding:7px 8px;font-size:11px}.detail-hero-actions .ico{width:16px;height:16px}.detail-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.detail-filters input{grid-column:1/-1}.detail-tx{grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:start;padding:13px 0}.detail-tx .list-icon{width:36px;height:36px}.detail-tx-actions{grid-column:2/-1;justify-content:flex-end}.detail-tx-amount{font-size:13px}.detail-tx-actions .button{min-height:40px}.detail-date-range{width:100%;flex-basis:100%}.detail-chart{gap:4px}.detail-chart-value{font-size:8px}.statement-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.statement-counts>div{padding:9px 10px}.statement-row{padding:12px}.statement-row-top>b{font-size:14px}.statement-controls{grid-template-columns:minmax(0,1fr)}.statement-dialog .button:not(.iconbtn){min-height:40px}.statement-reconcile{padding:10px;gap:8px}.statement-reconcile .list-icon{width:34px;height:34px}.statement-reconcile small{line-height:1.5}.statement-preview-top{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.account-selectable,.statement-row{transition:none}.account-selectable:hover{transform:none}}
+
+/* 0.7.1 — consistent, compact presentation across histories and overlays. */
+.history-summary-label{margin:0 0 9px;color:var(--muted);font-size:11px;font-weight:600;line-height:1.45}
+.recent-row{align-items:flex-start;gap:10px}
+.recent-row .list-icon{flex:none}
+.recent-row .list-main{flex:1;min-width:0}
+.recent-row .list-main strong,.recent-row .list-main small{display:block;white-space:normal;overflow-wrap:anywhere}
+.recent-row .list-main small{margin-top:3px}
+.recent-row .recent-route{font-size:11px;color:var(--muted)}
+.recent-row .list-value{white-space:nowrap;flex:none;font-variant-numeric:tabular-nums;letter-spacing:-.025em;padding-top:2px}
+.panel-head>div,.setting-row>div,.mobile-tx-main .list-main,.mobile-tx-foot .list-main,.detail-hero-head>div,.statement-preview-top>div{min-width:0}
+.panel-head h2,.panel-head p,.setting-row strong,.setting-row small,.mobile-tx-main .list-main strong,.mobile-tx-foot .list-main small,.detail-hero-head h2,.detail-hero-head p{overflow-wrap:anywhere}
+.filters select,.detail-filters select,.form-grid select,.detail-date-range input,.statement-row select{min-width:0;max-width:100%}
+.range-error{background:var(--review-tint);border:1px solid var(--review-line);color:var(--review);border-radius:12px;padding:12px;font-size:12px;line-height:1.5;margin:0 0 12px}
+.detail-hero-balance strong,.metric .big,.forecast-figures b,.shared-figures strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .recent-row .list-value{font-size:13px}
+ .recent-row .list-icon{width:34px;height:34px}
+ .recent-row .list-main strong{font-size:13px;line-height:1.4}
+ .detail-tx-actions .button,.detail-hero-actions .button,.statement-dialog .button:not(.iconbtn){min-height:44px}
+ .detail-tx-actions .iconbtn{width:44px;height:44px}
+ .mobile-tx-foot .actions{flex-wrap:wrap;justify-content:flex-end}
+ .detail-hero-actions{flex-wrap:wrap}
+ .detail-hero-actions .button{flex:1 1 43%;white-space:normal}
+ .panel-head{flex-wrap:wrap}
+}
+@media(max-width:370px){
+ .recent-row{gap:8px}
+ .recent-row .list-value{font-size:12px}
+ .recent-row .list-icon{width:30px;height:30px}
+ .mobile-tx-foot{flex-wrap:wrap}
+ .mobile-tx-foot .actions{margin-left:auto}
+}
