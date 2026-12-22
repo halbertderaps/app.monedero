@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 0.7.2 DEV — lector de nóminas
+- Interpretación flexible por columnas, reconstrucción de fragmentos, conceptos y claves variables, páginas de un único recibo; no se mezclan recibos.
+- Regularizaciones con signo en devengos, deducciones y aportaciones empresariales; saldos vinculados y observatorio coherentes.
+- Lectura parcial revisable con cotejo explícito, diferencias frente a totales impresos y opción de adjuntar sin interpretar.
+- Actualización PWA 072 y compatibilidad con los datos anteriores. 118 pruebas automatizadas; nómina real de referencia comprobada sin cambio de importes. Pendiente comprobar variantes reales de compañeros y Safari/iPhone físico.
+
 ## 0.7.1 DEV — mantenimiento
 - Inicio e historial: movimientos de todas las cuentas y tarjetas, diez recientes por mes, ordenación coherente y apertura sin filtros residuales; identificación del medio de pago.
 - Búsqueda normalizada, filtros de cuenta/tarjeta y CSV del historial coherente con la selección; exportación completa desde Configuración.

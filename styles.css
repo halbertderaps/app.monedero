@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:071 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:072 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -646,3 +646,17 @@ dialog[open]{position:fixed;inset:auto;top:calc(var(--viewport-top,0px) + var(--
  .mobile-tx-foot{flex-wrap:wrap}
  .mobile-tx-foot .actions{margin-left:auto}
 }
+
+/* 0.7.2 — payroll-only extraction/review states. */
+.pdf-review-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pdf-review-actions .button{flex:1 1 160px;min-height:44px;white-space:normal}
+.pdf-issues{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px}
+.pdf-issues summary{font-size:12px;font-weight:650;cursor:pointer}
+.pdf-reconcile{border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--surface);font-size:12px;line-height:1.55}
+.pdf-reconcile-warn{border-color:var(--review-line);background:var(--review-tint)}
+.pdf-reconcile-warn>strong{color:var(--review)}
+.pdf-reconcile-ok>strong{color:var(--good)}
+.pdf-reconcile-row{display:flex;justify-content:space-between;gap:10px;margin-top:6px;align-items:center;font-variant-numeric:tabular-nums}
+.pdf-review-confirm{margin-top:10px;align-items:flex-start}
+.pdf-review-confirm input{flex:none}
+#pay-review:empty{display:none}

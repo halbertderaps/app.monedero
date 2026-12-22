@@ -1,4 +1,4 @@
-export const VERSION='0.7.1 DEV';
+export const VERSION='0.7.2 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -154,6 +154,10 @@ export function normalizeLegacyPayroll(p){
  }
  return p;
 }
+// Signed cents are valid for payroll adjustments and refunds, but zero
+// lines are omitted. This does not change validation for ordinary transactions.
+export const validPayrollAmount=n=>Number.isSafeInteger(n)&&n!==0&&Math.abs(n)<=10000000000000;
+export const hasUnknownPayrollDeductions=p=>(p.deductions||[]).some(x=>deductionCategory(x)==='unknown');
 export function payrollTotal(p){const gross=sum(p.earnings,x=>x.amount),deductions=sum(p.deductions,x=>x.amount);return {gross,deductions,net:gross-deductions,irpf:sum(p.deductions.filter(x=>deductionCategory(x)==='irpf'),x=>x.amount)}}
 export function payrollDeductions(p){
  const totals={irpf:0,social:0,other:0,unknown:0,employer:sum(p.employerContributions||[],x=>x.amount)};
@@ -162,6 +166,7 @@ export function payrollDeductions(p){
 }
 export function payrollTransaction(p){return {id:'pay-'+p.id,type:'income',date:p.date,description:'Nómina · '+monthLabel(p.period),account:p.account,category:'Nómina',amount:payrollTotal(p).net,origin:'payroll',originId:p.id,notes:p.notes||''}}
 export function savePayroll(s,p){
+ if(!Array.isArray(p.earnings)||!p.earnings.length||!Array.isArray(p.deductions)||p.employerContributions!==undefined&&!Array.isArray(p.employerContributions)||[...p.earnings,...p.deductions,...(p.employerContributions||[])].some(x=>!x||typeof x.name!=='string'||!x.name.trim()||!validPayrollAmount(x.amount)))throw Error('Revisa los conceptos de nómina y sus importes (pueden llevar signo, pero no ser cero).');
  if(!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date)))throw Error('Indica un periodo y la fecha real de cobro si vinculas una cuenta.');
  if(p.attachment?.data&&s.payrolls.some(x=>x.id!==p.id&&x.attachment?.data===p.attachment.data))throw Error('Este PDF ya está asociado a otra nómina. Edita el registro existente.');
  const other=s.payrolls.filter(x=>x.id!==p.id&&x.period===p.period);
@@ -442,8 +447,8 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  const has=id=>accountList(s).some(a=>a.id===id);
  if(s.budgets.some(b=>!validMonth(b.month)||!s.categories.includes(b.category)||!positive(b.amount))||new Set(s.budgets.map(b=>b.month+'|'+b.category)).size!==s.budgets.length)fail();
  if(s.goals.some(g=>!name(g.name)||!positive(g.target)||!integer(g.saved)||g.saved<0||!integer(g.monthly)||g.monthly<0||(g.account&&!has(g.account))||(g.deadline&&!validDate(g.deadline))))fail();
- if(s.payrolls.some(p=>!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date))||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||(p.shift!==undefined&&typeof p.shift!=='string')||[...p.earnings,...p.deductions].some(x=>!name(x.name)||!positive(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!p.attachment.data.startsWith('data:application/pdf;base64,')))))fail();
- if(s.payrolls.some(p=>p.employerContributions!==undefined&&(!Array.isArray(p.employerContributions)||p.employerContributions.some(x=>!x||!name(x.name)||!positive(x.amount)))))fail();
+ if(s.payrolls.some(p=>!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date))||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||(p.shift!==undefined&&typeof p.shift!=='string')||[...p.earnings,...p.deductions].some(x=>!x||!name(x.name)||!validPayrollAmount(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!p.attachment.data.startsWith('data:application/pdf;base64,')))))fail();
+ if(s.payrolls.some(p=>p.employerContributions!==undefined&&(!Array.isArray(p.employerContributions)||p.employerContributions.some(x=>!x||!name(x.name)||!validPayrollAmount(x.amount)))))fail();
  if(s.payrolls.some(p=>p.deductions.some(x=>x.category!==undefined&&!Object.hasOwn(deductionCategories,x.category))))fail();
  s.payrolls.forEach(normalizeLegacyPayroll);
  if(s.payrolls.some(p=>p.kind==='resumen'&&s.payrolls.some(q=>q.id!==p.id&&q.period===p.period)))fail();

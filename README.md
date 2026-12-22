@@ -1,4 +1,4 @@
-# MONEDERO — v0.7.1 DEV
+# MONEDERO — v0.7.2 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.7.1 DEV"
+git commit -m "MONEDERO v0.7.2 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -209,3 +209,14 @@ No subir el JSON, los PDF u hojas de nóminas a GitHub.
 - Interfaz: alineación de importes, textos largos, selectores y acciones de detalle con superficies táctiles adaptadas; sin incorporar módulos nuevos.
 - **105 pruebas automatizadas superadas**, incluidas operaciones de tarjeta, liquidación, abono, edición, exportación/filtrado en el motor, privacidad, copias, actualización y generación de las ocho pantallas mediante DOM simulado. Los dos extractos Santander reales se verificaron de nuevo en privado (48 registros, 48 reconocidos al reimportar; cierre exacto para la cuenta bancaria).
 - La validación visual y táctil en Safari/iPhone físico queda pendiente. Antes de actualizar, exporta la copia JSON desde Configuración. Instala la versión desde el mismo origen, sin borrar datos de Safari o desinstalar la PWA.
+
+
+## Mantenimiento 0.7.2 DEV — lector municipal de nóminas
+
+- Lectura mediante columnas de concepto, deducción y abono; admite sinónimos de cabecera, códigos desconocidos, conceptos sin clave, fragmentos de importes, líneas contiguas y continuación de un único recibo en varias páginas. No se combinan varios recibos.
+- Devengos, deducciones y cotizaciones empresariales pueden contener regularizaciones negativas. El líquido vinculado a cuenta sigue siendo un único ingreso positivo, calculado en céntimos. Una nómina con líquido cero o negativo puede guardarse sin vincular cuenta; no crea un gasto automáticamente.
+- Las lecturas verificadas se cargan automáticamente en una nómina nueva y vacía. Las parciales se abren mediante «Revisar conceptos detectados», muestran diferencias con el PDF y exigen cotejo explícito antes de guardar. Si el lector detecta mal una cifra, «Usar PDF solo como adjunto» permite transcribir manualmente los conceptos bajo confirmación. Si solo constan los totales coherentes, se ofrece un resumen explícito para revisión, nunca un desglose inventado.
+- IRPF, restantes deducciones y aportaciones empresariales se mantienen separados; una retención desconocida no se considera IRPF. Los gráficos no representan proporciones engañosas cuando las categorías tienen valores negativos.
+- Procesamiento local, sin OCR para imágenes escaneadas y sin envío de documentos; no cambia el esquema de base de datos. Conserva los datos existentes. Se actualiza la instantánea offline 072 y se mantiene temporalmente la 071 para pestañas abiertas.
+- 118 pruebas automatizadas (incluidos PDFs sintéticos con variantes y validación de saldos). La nómina municipal real de referencia sigue produciendo exactamente los mismos importes y conceptos: 7 abonos, 4 deducciones y 4 aportaciones. No se incorpora ninguna nómina real al repositorio.
+- Falta validar con los recibos concretos de los compañeros y con Safari/iPhone físico. No se garantiza el reconocimiento de escaneos o documentos protegidos.
