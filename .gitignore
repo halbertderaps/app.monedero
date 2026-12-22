@@ -11,3 +11,9 @@ MONEDERO-NOMINAS-HISTORICO-PRIVADO.json
 *.xlsx
 
 *PRIVADO*.json
+
+# Bank statements and personal exports — never publish
+*.xls
+*.csv
+*.ofx
+*.qif

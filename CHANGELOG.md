@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 0.7.0 DEV
+- Detalle de cuentas y tarjetas, historial filtrable por mes/año/intervalo, balance, categorías y CSV firmado desde cada cuenta.
+- Lectura local de XLS BIFF8, XLSX y CSV; formatos Santander de cuenta y crédito comprobados con extractos privados, sin incluirlos en la distribución.
+- Conciliación con transacciones previas, transferencias, nóminas, reglas y gastos compartidos; deduplicación, previsualización, saldo final y confirmación atómica.
+- Importaciones consultables y reversibles de manera conservadora, categorías aprendidas, migración de copias v1 y recursos sin conexión versionados.
+- 98 pruebas automatizadas superadas; pendiente validación visual y física en Safari/iPhone.
+
 ## 0.6.0 DEV
 - Programados: prioridad roja, contador, orden por vencimiento, acciones directas y retorno a reglas normales tras revisión.
 - Gastos compartidos: reparto igualitario/personalizado, contactos, cobros parciales, vinculación de ingresos existentes, edición, anulación y cierre explícito.

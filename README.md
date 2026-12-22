@@ -1,4 +1,4 @@
-# MONEDERO — v0.6.0 DEV
+# MONEDERO — v0.7.0 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.6.0 DEV"
+git commit -m "MONEDERO v0.7.0 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -171,3 +171,28 @@ No subir el JSON, los PDF u hojas de nóminas a GitHub.
 - Migración local compatible con copias v1 anteriores; los gastos existentes no cambian de tipo salvo conversión expresa. Las copias JSON incluyen repartos, cobros y contactos. Los datos no se envían a terceros.
 - No conecta con Bizum o bancos, no solicita pagos ni detecta cobros reales de forma automática. Este módulo registra gastos adelantados por ti; no gestiona deudas tuyas frente a otra persona.
 - 81 pruebas automatizadas superadas, incluido flujo simulado de reparto y cobro. Pendiente validación visual y física en Safari/iPhone.
+
+## Novedades 0.7.0 DEV — cuentas y conciliación bancaria
+
+### Detalle de cuentas y tarjetas
+- Pulsa una cuenta/tarjeta o su botón Movimientos. Consulta saldos, abonos y cargos, ingresos computables y gasto personal (sin traspasos ni reembolsos), evolución de seis meses y categorías.
+- Selecciona mes, año, historial completo o intervalo; busca y filtra por tipo/categoría. Los movimientos se editan desde su origen habitual, y el saldo se recalcula.
+- Una tarjeta de débito utiliza el saldo de la cuenta vinculada: su detalle incluye solo compras etiquetadas con esa tarjeta. Las tarjetas de crédito tienen historial y deuda independientes.
+- Exportación CSV individual con importes firmados desde la perspectiva de la cuenta. El CSV es un extracto de MONEDERO, no un extracto oficial del banco.
+
+### Importar y conciliar
+1. Cuentas → pulsa la cuenta o tarjeta → Importar extracto. Selecciona XLS, XLSX o CSV y analiza el archivo.
+2. Verifica la cuenta de destino: el formato Santander de cuenta bancaria y el de tarjeta de crédito son diferenciados. No se guarda ningún dato al analizar.
+3. Revisa las filas. Los nuevos cargos claros se proponen como nuevos; las coincidencias dudosas y anteriores se omiten inicialmente. Puedes vincular un movimiento existente, registrar uno nuevo, conciliar un traspaso/liquidación, una nómina sin abonar, un vencimiento de regla o un cobro de gasto compartido cuando hay candidatos compatibles. No se introduce una transferencia ni se reclasifica un Bizum real sin confirmación.
+4. Escoge categoría y, si quieres, marca Recordar esta clasificación. Las reglas son locales, editables en Configuración → Reglas de categorización y no modifican el historial automáticamente.
+5. Si el extracto incluye saldos acumulados coherentes, compara el cierre real con el saldo previsto de MONEDERO. La diferencia es saldo bancario menos saldo MONEDERO. **No se corrige automáticamente el saldo inicial**, porque el historial anterior puede existir. Para una cuenta nueva sin movimientos previos, puedes configurar manualmente como saldo inicial el anterior al primer movimiento; para una cuenta existente revisa los movimientos y utiliza un ajuste explícito si corresponde.
+6. Confirma la importación. La base se actualiza atómicamente. No se permiten dos filas vinculadas al mismo movimiento de una cuenta. Los extractos parcialmente solapados se revisan mediante huella de fecha, concepto, importe, fecha valor y saldo, cuando están disponibles. Si dos operaciones son idénticas y no hay identificador único del banco, necesitan revisión.
+7. Historial de extractos: consulta cada lote, sus operaciones y revierte si fuera necesario. Solo se eliminan registros nuevos que siguen intactos; se restauran las vinculaciones compatibles realizadas por ese lote. Se conservan los movimientos preexistentes, modificados, protegidos o referenciados por otro extracto. Un vencimiento manual vuelve a quedar pendiente; una regla automática activa se conserva para evitar que se regenere inmediatamente. Las reglas de categorías aprendidas se conservan.
+
+### Límites y privacidad
+- Procesamiento local y sin bibliotecas remotas. XLS BIFF8 (Excel 97–2003), XLSX estándar sin contraseña y CSV con columnas reconocibles (fecha, concepto, importe, o cargo/abono). No se garantiza compatibilidad con cualquier Excel ni se admiten PDF bancarios, OFX, QIF, fórmulas sin valor cacheado o archivos protegidos. En navegadores sin descompresión XLSX compatible, exporta a XLS o CSV.
+- Máximo 15 MB, 5.000 movimientos por extracto. El lector omite filas de resumen e importe cero y señala errores no reconocibles antes de guardar. No ejecuta macros, fórmulas o contenido incrustado.
+- Un abono de tarjeta de crédito sin liquidación identificada se registra, solo si lo confirmas, como ajuste positivo de deuda y no como ingreso ordinario. La ausencia de saldo acumulado en el extracto de tarjeta impide verificar su deuda total; la corrección de un reembolso de compra como gasto negativo no es automática.
+- No se importan los metadatos de cabecera (titular, PAN, IBAN). Se procesan los conceptos bancarios eliminando secuencias reconocibles de números de cuenta o tarjetas; las descripciones pueden contener otra información personal. Las copias JSON incluyen historial de importaciones y reglas, y deben guardarse de forma privada.
+- Los datos reales usados de manera privada para verificar el lector no se incluyen en el código ni en las pruebas distribuidas. No se conectan bancos ni se ejecutan operaciones bancarias.
+- 98 pruebas automatizadas (incluido flujo simulado de cuenta, vista previa, confirmación y reversión); verificación privada de ambos extractos XLS reales (48 operaciones, cierre de cuenta exacto, reimportación y reversión). Pendiente comprobación visual en Safari/iPhone real.
