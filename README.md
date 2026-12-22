@@ -1,4 +1,4 @@
-# MONEDERO — v0.3.0 DEV
+# MONEDERO — v0.4.0 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
 
@@ -20,7 +20,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.3.0 DEV"
+git commit -m "MONEDERO v0.4.0 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -92,7 +92,7 @@ node --check sw.js
 node --test tests/*.test.mjs
 ```
 
-53 pruebas automatizadas de lógica financiera, flujo de formularios con datos ficticios, adaptador IndexedDB simulado, PIN, importación de datos, recurrencias, plantillas, gestos y caché offline simulada. Las pruebas de navegador real (gestos, formularios, instalación, persistencia offline y compatibilidad móvil/WebKit) están pendientes: el binario de Chromium no estaba disponible y no se pudo ejecutar WebKit. El informe de auditoría está en AUDITORIA-0.2.2.md.
+61 pruebas automatizadas de lógica financiera, flujo de formularios con datos ficticios, adaptador IndexedDB simulado, PIN, importación de datos, recurrencias, plantillas, gestos y caché offline simulada. Las pruebas de navegador real (gestos, formularios, instalación, persistencia offline y compatibilidad móvil/WebKit) están pendientes: el binario de Chromium no estaba disponible y no se pudo ejecutar WebKit. El informe de auditoría está en AUDITORIA-0.2.2.md.
 
 ### Guion recomendado de validación DEV
 
@@ -120,3 +120,17 @@ node --test tests/*.test.mjs
 ### Privacidad del histórico
 
 El ZIP de código no incluye nóminas ni registros personales. El fichero de importación se descarga de forma privada y se abre desde MONEDERO, nunca desde GitHub o Cloud Shell. Haz copias de seguridad desde Configuración de forma periódica y mantenlas privadas.
+
+## Novedades 0.4.0 DEV
+
+- Botón de configuración en la cabecera, junto al selector de apariencia.
+- **Configuración → Personalizar pantalla de inicio**. Selecciona las tarjetas favoritas (las visibles) de un catálogo con 15 tarjetas. Se conserva la selección y el orden en la base local y en las copias de seguridad. Las tarjetas de previsión de crédito y resumen salarial son opcionales; el diseño previo se mantiene por defecto.
+- En Inicio, mantén pulsada una tarjeta o su tirador unos 440 ms y arrastra para reordenar. El desplazamiento normal prevalece si se mueve el dedo antes de la pulsación larga. El inicio conserva el orden al soltar, y ofrece desplazamiento automático cerca de los bordes. También puedes tocar el tirador y usar Subir/Bajar. Las animaciones respetan la preferencia del sistema de movimiento reducido.
+- Lector específico de recibos salariales del Ayuntamiento de Madrid: clasifica abonos y deducciones según sus columnas, conserva códigos y nombres de conceptos, distingue nómina ordinaria con extra y separa las cotizaciones empresariales informativas. Verifica que las sumas por columna y el neto coincidan con el recibo. Al seleccionar un PDF verificable, carga el desglose automáticamente en un formulario nuevo sin importes introducidos; si se está editando o hay importes previos, solicita aplicar explícitamente. No inventa la fecha de cobro.
+- En el formulario de nómina puedes seleccionar una cuenta de destino para registrar el líquido entero; o guardar sin modificar saldos y usar **Ingresar líquido** en su ficha después. Cambiar la cuenta de destino o editar el neto actualiza el mismo movimiento asociado, sin duplicarlo. Si coincide con otro ingreso por fecha, importe y cuenta, exige confirmar que es distinto. No efectúa transferencias reales.
+- Previene volver a guardar el mismo PDF como una nómina distinta. Los resúmenes históricos importados pueden editarse para incorporar un PDF, sin duplicar el mes.
+- El lector sigue admitiendo únicamente PDF con texto seleccionable. Los recibos ambiguos, no reconciliados o escaneados se completan manualmente. El documento y los datos permanecen localmente.
+
+### Validación DEV 0.4.0
+
+61 pruebas automatizadas superadas (incluido PDF ficticio de estructura municipal, importes patronales excluidos del neto, simulación táctil de pulsación larga y arrastre, selección y reordenamiento, vinculación/reasignación de ingresos y protección de duplicados). Se verificó localmente un PDF real facilitado por el usuario: 7 abonos, 4 deducciones, 4 aportaciones empresariales; totales reconciliados. El documento real y sus importes no se incluyen en el código ni en las pruebas. Pendiente comprobar gestos físicos y diseño en Safari/iPhone.

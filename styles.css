@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:030 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:040 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -419,3 +419,77 @@ dialog[open]{position:fixed;inset:auto;top:calc(var(--viewport-top,0px) + var(--
 .pdf-preview-grid small{font-size:11px;color:var(--muted)}
 @media(max-width:850px){.payroll-overview{grid-template-columns:1fr;gap:10px}.payroll-hero{padding:21px}.app-header .top-actions>.release-mark{display:none}.mobile-header-actions{gap:7px}.payroll-grid.mobile-payroll{grid-template-columns:1fr}.payroll-card{padding:13px}}
 @media(max-width:420px){.mobile-header-actions .local-pill{display:none}.release-mark{font-size:10px}.payroll-overview-metrics .metric .big{font-size:20px}.payroll-toolbar>.button{flex:1 1 135px}.forecast-line{grid-template-columns:minmax(0,1fr) auto}.forecast-line>span:nth-child(2){grid-column:1;grid-row:2}.forecast-line strong{grid-column:2;grid-row:1/3}.payroll-card .list-value{font-size:15px}}
+
+/* 0.4.0 — modular home with a native-feeling long-press reorder */
+.header-settings{width:40px;height:40px;min-height:40px;border-radius:11px}
+.header-settings .ico{width:20px;height:20px}
+@media(min-width:851px){.app-header .mobile-settings{display:none!important}}
+@media(max-width:850px){.app-header .desktop-settings{display:none!important}.mobile-header-actions{gap:6px}.mobile-header-actions .local-pill{display:none}}
+@media(max-width:360px){.app-header .theme-button,.header-settings{width:36px;height:36px;min-height:36px}.mobile-header-actions{gap:5px}.mobile-top .brand strong{font-size:12px}.app-header .mobile-top .brand{gap:5px}.release-mark{font-size:9px}}
+.home-custom-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 11px;color:var(--muted)}
+.home-custom-toolbar>span{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:1.35}
+.home-custom-toolbar>span .ico{width:15px;height:15px;flex-shrink:0}
+.home-custom-toolbar>.button{white-space:nowrap;flex-shrink:0}
+.home-layout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;align-items:stretch}
+.home-widget{min-width:0;position:relative;display:flex;flex-direction:column;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.home-widget-full{grid-column:span 4}
+.home-widget-half{grid-column:span 2}
+.home-widget-small{grid-column:span 1}
+.home-widget-tools{height:20px;display:flex;justify-content:center;align-items:center;position:relative;z-index:1}
+.home-grip.button{width:38px;min-width:38px;height:24px;min-height:24px;padding:0;border:0;color:var(--muted);background:transparent;cursor:grab;opacity:.72}
+.home-grip .ico{width:15px;height:15px;transform:rotate(90deg)}
+.home-grip:hover,.home-grip:focus-visible{opacity:1;color:var(--ink);background:var(--surface)}
+.home-widget-content{flex:1;min-width:0;display:flex;flex-direction:column}
+.home-widget-content>section,.home-widget-content>.metric,.home-widget-content>.quick-card{margin:0;min-width:0;flex:1}
+.home-widget-content>.metric{height:100%;min-height:118px}
+.home-widget-content>.hero{min-height:215px}
+.home-widget-content>.quick-card{width:100%;min-height:74px}
+.home-widget-content>.panel{height:100%}
+.home-widget-content .metric .big{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.home-widget-content .metric .metric-label{gap:4px}
+.home-widget-content .metric .metric-label>span:first-child{min-width:0;overflow-wrap:anywhere}
+.home-widget-content .panel .panel-head{flex-wrap:wrap}
+.home-credit+.home-credit{margin-top:16px}
+.home-credit .credit-forecast{margin-top:8px}
+.home-salary-net{display:grid;gap:7px;margin:8px 0 16px}
+.home-salary-net small,.home-salary-details small{color:var(--muted);font-size:11px}
+.home-salary-net strong{font-size:30px;font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.home-salary-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px;border-radius:12px;background:var(--surface)}
+.home-salary-details>div{display:grid;gap:5px;min-width:0}
+.home-salary-details b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.home-widget-dragging{opacity:.34;outline:1px dashed var(--muted);outline-offset:3px;border-radius:16px}
+.home-drag-ghost{position:fixed!important;z-index:10000;pointer-events:none!important;margin:0!important;grid-column:auto!important;transform:scale(1.025);opacity:.94;filter:drop-shadow(0 16px 21px #00000055);border-radius:18px;overflow:hidden}
+.home-drag-ghost .home-widget-tools{opacity:0}
+.home-drag-active,.home-drag-active body{cursor:grabbing!important;overscroll-behavior:none}
+.home-is-dragging .home-widget:not(.home-widget-dragging){will-change:transform}
+.home-custom-list{display:grid;gap:7px;margin:10px 0 15px}
+.home-custom-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--paper);min-height:56px;position:relative;cursor:pointer;transition:background .16s,border-color .16s}
+.home-custom-row:has(input:checked){background:var(--surface);border-color:var(--focus)}
+.home-custom-name{flex:1;min-width:0;font-weight:600;line-height:1.3}
+.home-custom-row input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;pointer-events:none}
+.home-custom-row:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.home-custom-star{display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.home-custom-star .ico{width:19px;height:19px}
+.home-custom-row input:checked+.home-custom-star{color:#b89252;background:#b892521b;border-color:#b8925270}
+.home-custom-row input:checked+.home-custom-star .ico{fill:#b8925233}
+.home-arrange-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.pdf-detail-counts{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+.pdf-detail-counts span{padding:5px 8px;background:var(--paper);border:1px solid var(--line);border-radius:7px;font-size:11px}
+.pdf-applied{font-weight:700;color:var(--good)!important}
+.employer-details{padding:14px;border:1px solid var(--line);background:var(--surface);border-radius:13px}
+.employer-details summary{cursor:pointer;font-size:13px;font-weight:700}
+.employer-details .salary-lines{margin:10px 0}
+.employer-details .form-hint{margin:8px 0}
+@media(max-width:850px){.home-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px}.home-widget-full,.home-widget-half{grid-column:span 2}.home-widget-small{grid-column:span 1}.home-widget-content>.metric{min-height:114px}.home-widget-content>.hero{min-height:205px}.home-custom-toolbar{margin-bottom:5px}.home-widget-tools{height:17px}.home-grip.button{height:22px;min-height:22px}.home-widget-content>.quick-card{min-height:60px}.home-widget-content .metric .big{font-size:clamp(17px,5vw,25px)}}
+@media(prefers-reduced-motion:reduce){.home-drag-ghost{transform:none}.home-custom-row{transition:none}}
+.payroll-link-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.payroll-link-row>div{display:grid;gap:4px;min-width:0}
+.payroll-link-row>div small{font-size:10px;color:var(--muted)}
+.payroll-link-row>div strong{font-size:12px;overflow-wrap:anywhere}
+.payroll-link-row .button{flex-shrink:0;white-space:nowrap}
+.payroll-link-hero{display:flex;flex-direction:column;gap:7px;padding:17px;margin-bottom:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.payroll-link-hero small,.payroll-link-hero span{color:var(--muted);font-size:12px}
+.payroll-link-hero strong{font-size:32px;letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:350px){.payroll-link-row{flex-wrap:wrap}.payroll-link-row .button{width:100%}}
+@keyframes home-layout-appear{from{opacity:.82;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){.home-layout{animation:home-layout-appear .2s ease-out}}

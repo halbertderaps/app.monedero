@@ -1,5 +1,13 @@
 # Historial de versiones
 
+## 0.4.0 DEV
+- Configuración accesible desde cabecera; pantalla de inicio configurable con 15 tarjetas, selección de favoritas, orden local y restablecimiento de selección.
+- Reordenación por pulsación prolongada y arrastre, desplazamiento automático, animaciones de posición y alternativa accesible Subir/Bajar.
+- Desglose PDF de nóminas del Ayuntamiento de Madrid por código y columna, conciliación de bruto/deducciones/neto, paga mixta y aportaciones empresariales informativas.
+- Carga automática de conceptos en la nómina nueva; confirmación para reemplazar un formulario existente. Fecha de abono desconocida permitida sin cuenta vinculada.
+- Ingreso del líquido completo en una cuenta al guardar o después; reasignación del movimiento vinculado, detección de coincidencias y PDF duplicado.
+- 61 pruebas automatizadas superadas, PDF real validado de forma privada. Pendiente comprobación física en iPhone.
+
 ## 0.3.0 DEV
 - Versión visible en cabecera, búsqueda manual de actualizaciones y caché completa de recursos PDF.
 - Cuentas favoritas y previsión de cargos de crédito por cuenta vinculada y fecha estimada.

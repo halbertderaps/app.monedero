@@ -1,6 +1,6 @@
-// RELEASE:030 — payroll summaries and conservative local PDF text parsing.
-import {cents,validDate,validMonth,savePayroll,payrollTotal,uid} from './core.mjs?v=030';
-export const payrollKinds={ordinaria:'Ordinaria',extra:'Paga extra',atrasos:'Atrasos',otra:'Otra',resumen:'Resumen mensual'};
+// RELEASE:040 — payroll summaries and conservative local PDF text parsing.
+import {cents,validDate,validMonth,savePayroll,payrollTotal,uid} from './core.mjs?v=040';
+export const payrollKinds={ordinaria:'Ordinaria',extra:'Paga extra',mixta:'Ordinaria + extra',atrasos:'Atrasos',otra:'Otra',resumen:'Resumen mensual'};
 export const payrollShifts={practicas:'Prácticas',manana:'Mañana',tarde:'Tarde',noche:'Noche',otro:'Otro'};
 export const payrollSort=(a,b)=>b.period.localeCompare(a.period)||(b.date||'').localeCompare(a.date||'');
 export function payrollSummary(s,year){
@@ -89,4 +89,75 @@ export function parsePayrollText(input){
  const earnings=canApply?[{name:'Bruto total (PDF)',amount:gross}]:[],deductionLines=[];
  if(canApply){if(irpf)deductionLines.push({name:'IRPF (PDF)',amount:irpf});if(deductions-irpf)deductionLines.push({name:'Otras deducciones (PDF)',amount:deductions-irpf})}
  return {gross,net,deductions,irpf,period,date,canApply,earnings,deductionLines,warnings};
+}
+
+// Ayuntamiento de Madrid — Payroll tables have separate amount columns and a
+// clearly identified, informational employer-contribution section. Classify
+// amounts spatially, not by guessing from concept names or tax percentages.
+export function parseMadridPayroll(pages){
+ const tables=[];
+ for(const rows of pages)for(let i=0;i<rows.length;i++){
+  const line=norm(rows[i].text);
+  if(/\bCLAVE\b.*\bCONCEPTO\b.*\bDEDUCCIONES\b.*\bABONOS\b/.test(line))tables.push({rows,index:i});
+ }
+ if(!tables.length)return null;
+ const empty=(warnings)=>({format:'madrid',gross:null,net:null,deductions:null,irpf:null,period:null,date:null,canApply:false,earnings:[],deductionLines:[],employerContributions:[],warnings});
+ if(tables.length!==1)return empty(['Se detectó más de una tabla de nómina. Selecciona un único recibo.']);
+ const {rows,index}=tables[0],header=rows[index];
+ const center=key=>{const cell=header.items.find(c=>norm(c.text)===key);return cell?cell.x+cell.width/2:null};
+ const deductionX=center('DEDUCCIONES'),creditX=center('ABONOS');
+ if(deductionX===null||creditX===null||creditX<=deductionX)return empty(['No se han podido identificar las columnas de abonos y deducciones.']);
+ const separator=(deductionX+creditX)/2;
+ const amountCell=cell=>{
+  const raw=cell.text.trim();
+  if(!/^-?(?:\d{1,3}(?:[.\s]\d{3})+|\d+),\d{2}$/.test(raw))return null;
+  try{return {amount:cents(raw),right:cell.x+cell.width,x:cell.x}}catch{return null}
+ };
+ const entries=rows.slice(index+1);
+ const earnings=[],deductionLines=[],employerContributions=[],warnings=[];
+ let section='salary',gross=null,deductions=null,net=null,period=null,date=null,summaryFound=false,failed=false;
+ const bad=()=>{failed=true};
+ const periodCandidates=new Set(),dateCandidates=new Set();
+ for(const row of rows){
+  const line=norm(row.text);
+  if(/\bFECHA\s+(?:DE\s+)?(?:ABONO|PAGO|COBRO)\b/.test(line)){const ds=dates(line);if(ds.length===1)dateCandidates.add(ds[0])}
+ }
+ for(const row of entries){
+  const line=norm(row.text),figures=row.items.map(amountCell).filter(Boolean);
+  if(/\bRECIBO\s+LIQ\.?\s+DE\s+HABERES\s+PERIODO(?:\b|DIAS)/.test(line)){
+   section='summary';summaryFound=true;
+   const ds=figures.filter(v=>v.right<separator&&v.right>=deductionX),gs=figures.filter(v=>v.right>separator);
+   if(ds.length===1&&gs.length===1){deductions=ds[0].amount;gross=gs[0].amount}else bad();
+   continue;
+  }
+  if(section==='summary'){
+   for(let j=0;j<months.length;j++){const m=line.match(new RegExp('\\b'+months[j]+'\\s+(?:DE\\s+)?(20\\d{2}|19\\d{2})\\b'));if(m)periodCandidates.add(m[1]+'-'+String(j+1).padStart(2,'0'))}
+   if(/\bLIQUIDO\s+A\s+PERCIBIR\b/.test(line)){const n=figures.filter(v=>v.right>separator);if(n.length===1)net=n[0].amount;else bad();break}
+   continue;
+  }
+  if(/INFO\.?\s*COTIZACION.*APORTACION\s+EMPRESA/.test(line)){section='employer';continue}
+  const code=row.text.trim().match(/^(\/?\d{3,4})\s+(.+)$/);
+  if(!code){if(figures.length)bad();continue}
+  if(figures.length!==1){bad();continue}
+  const v=figures[0];if(v.amount<0){bad();continue}
+  const name=code[2].replace(/-?(?:\d{1,3}(?:[.\s]\d{3})+|\d+),\d{2}\s*$/,'').trim();
+  if(!name||name.length>180){bad();continue}
+  if(!v.amount){warnings.push('Se ha omitido un concepto de importe cero, sin efecto en los totales.');continue}
+  const item={name:code[1]+' · '+name,amount:v.amount};
+  if(section==='employer')employerContributions.push(item);
+  else if(v.right>separator)earnings.push(item);
+  else if(v.right>=deductionX)deductionLines.push(item);
+  else bad();
+ }
+ period=periodCandidates.size===1?[...periodCandidates][0]:null;
+ date=dateCandidates.size===1?[...dateCandidates][0]:null;
+ const irpfRows=deductionLines.filter(x=>/\bIRPF\b/i.test(x.name)||/^\/401\b/.test(x.name));
+ const irpf=irpfRows.length?irpfRows.reduce((a,x)=>a+x.amount,0):null;
+ const sum=arr=>arr.reduce((a,x)=>a+x.amount,0);
+ const canApply=!failed&&summaryFound&&!!period&&earnings.length>0&&gross!==null&&deductions!==null&&net!==null&&net>=0&&gross-deductions===net&&sum(earnings)===gross&&sum(deductionLines)===deductions;
+ if(!canApply)warnings.push('No se han podido verificar todos los conceptos contra los totales impresos. No se cargarán automáticamente.');
+ if(!date)warnings.push('No consta una fecha exacta de abono. Indícala solo si deseas vincular el ingreso a una cuenta.');
+ if(irpf===null)warnings.push('No hay una línea de IRPF identificada; revisa si corresponde.');
+ const extra=earnings.some(x=>/\bPAGA\s+EXTRA\b/i.test(x.name)),ordinary=earnings.some(x=>/(?:^0100\b|\bSUELDO\b)/i.test(x.name));
+ return {format:'madrid',gross,net,deductions,irpf,period,date,kind:extra?(ordinary?'mixta':'extra'):'ordinaria',canApply,earnings:canApply?earnings:[],deductionLines:canApply?deductionLines:[],employerContributions:canApply?employerContributions:[],warnings};
 }

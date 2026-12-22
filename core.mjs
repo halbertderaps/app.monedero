@@ -1,4 +1,4 @@
-export const VERSION='0.3.0 DEV';
+export const VERSION='0.4.0 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -47,7 +47,48 @@ export const monthLabel=m=>monthFormatter.format(new Date(m+'-01T12:00:00Z'));
 export const dateLabel=d=>d?d.split('-').reverse().join('/'):'—';
 export const types={bank:'Cuenta bancaria',cash:'Efectivo',investment:'Inversión',savings:'Ahorro / depósito',debt:'Préstamo / deuda',credit:'Tarjeta de crédito'};
 export const moves={income:'Ingreso',expense:'Gasto',transfer:'Transferencia',adjustment:'Ajuste de valoración'};
-export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],templates:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false},closed:[],created:today()});
+// Home layout is a preference, independent of balances and accounting.
+export const homeCardCatalog=Object.freeze([
+ {id:'wealth',name:'Patrimonio neto',icon:'wallet',size:'full'},
+ {id:'income',name:'Ingresos',icon:'down',size:'small'},
+ {id:'expense',name:'Gastos',icon:'up',size:'small'},
+ {id:'saving',name:'Ahorro',icon:'wallet',size:'small'},
+ {id:'rate',name:'Tasa de ahorro',icon:'target',size:'small'},
+ {id:'scheduled',name:'Programados',icon:'repeat',size:'half'},
+ {id:'templates',name:'Plantillas',icon:'template',size:'half'},
+ {id:'flow',name:'Ingresos y gastos',icon:'trend',size:'half'},
+ {id:'distribution',name:'Distribución de gastos',icon:'pie',size:'half'},
+ {id:'accounts',name:'Mis cuentas',icon:'bank',size:'half'},
+ {id:'goals',name:'Objetivos',icon:'target',size:'half'},
+ {id:'recent',name:'Últimos movimientos',icon:'list',size:'half'},
+ {id:'pending',name:'Retribuciones pendientes',icon:'salary',size:'half'},
+ {id:'credit',name:'Previsión de cargos de crédito',icon:'card',size:'half',optional:true},
+ {id:'payroll',name:'Resumen salarial',icon:'salary',size:'half',optional:true}
+]);
+export function normalizeHomeLayout(layout){
+ const ids=homeCardCatalog.map(c=>c.id),known=new Set(ids);
+ const unique=a=>[...new Set((Array.isArray(a)?a:[]).filter(id=>known.has(id)))];
+ const order=unique(layout?.order);for(const id of ids)if(!order.includes(id))order.push(id);
+ const favorites=Array.isArray(layout?.favorites)?unique(layout.favorites):homeCardCatalog.filter(c=>!c.optional).map(c=>c.id);
+ return {order,favorites};
+}
+export function visibleHomeCards(layout){const l=normalizeHomeLayout(layout),f=new Set(l.favorites);return l.order.filter(id=>f.has(id))}
+export function setHomeFavorites(layout, favorites){
+ const l=normalizeHomeLayout(layout);return normalizeHomeLayout({...l,favorites});
+}
+export function reorderHomeCards(layout, visibleOrder){
+ const l=normalizeHomeLayout(layout),visible=visibleHomeCards(l);
+ if(!Array.isArray(visibleOrder)||visibleOrder.length!==visible.length||new Set(visibleOrder).size!==visible.length||visibleOrder.some(id=>!visible.includes(id)))throw Error('Orden de tarjetas no válido.');
+ const shown=new Set(visible);let i=0;
+ return {...l,order:l.order.map(id=>shown.has(id)?visibleOrder[i++]:id)};
+}
+export function stepHomeCard(layout,id,delta){
+ const l=normalizeHomeLayout(layout),visible=visibleHomeCards(l),i=visible.indexOf(id);
+ if(i<0||![-1,1].includes(delta)||i+delta<0||i+delta>=visible.length)return l;
+ [visible[i],visible[i+delta]]=[visible[i+delta],visible[i]];return reorderHomeCards(l,visible);
+}
+
+export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],templates:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false,homeLayout:normalizeHomeLayout()},closed:[],created:today()});
 export const favoriteAccounts=s=>[...s.accounts].sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite));
 export const accountList=s=>[...favoriteAccounts(s),...s.cards.filter(x=>x.type==='credit').map(c=>({id:c.id,name:c.name,type:'credit',opening:-(c.debt||0),color:c.color,institution:'Tarjeta'}))];
 export const accountName=(s,id)=>accountList(s).find(a=>a.id===id)?.name||'Sin cuenta';
@@ -83,10 +124,11 @@ export function metrics(s,m,cutoff=monthEnd(m)){
  const categories=Object.create(null);for(const t of tx.filter(t=>t.type==='expense'))categories[t.category]=(categories[t.category]||0)+t.amount;
  return {income,expense,saving:income-expense,rate:income>0?(income-expense)/income*100:null,adjustment,categories,count:tx.length};
 }
-export function payrollTotal(p){const gross=sum(p.earnings,x=>x.amount),deductions=sum(p.deductions,x=>x.amount);return {gross,deductions,net:gross-deductions,irpf:sum(p.deductions.filter(x=>/irpf/i.test(x.name)),x=>x.amount)}}
+export function payrollTotal(p){const gross=sum(p.earnings,x=>x.amount),deductions=sum(p.deductions,x=>x.amount);return {gross,deductions,net:gross-deductions,irpf:sum(p.deductions.filter(x=>/irpf/i.test(x.name)||/^\/401\s*·/.test(x.name)),x=>x.amount)}}
 export function payrollTransaction(p){return {id:'pay-'+p.id,type:'income',date:p.date,description:'Nómina · '+monthLabel(p.period),account:p.account,category:'Nómina',amount:payrollTotal(p).net,origin:'payroll',originId:p.id,notes:p.notes||''}}
 export function savePayroll(s,p){
- if(!validMonth(p.period)||(!validDate(p.date)&&!(p.kind==='resumen'&&!p.account&&!p.date)))throw Error('Indica un periodo y, si vinculas una cuenta o es una nómina individual, la fecha de cobro real.');
+ if(!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date)))throw Error('Indica un periodo y la fecha real de cobro si vinculas una cuenta.');
+ if(p.attachment?.data&&s.payrolls.some(x=>x.id!==p.id&&x.attachment?.data===p.attachment.data))throw Error('Este PDF ya está asociado a otra nómina. Edita el registro existente.');
  const other=s.payrolls.filter(x=>x.id!==p.id&&x.period===p.period);
  if(other.some(x=>x.kind==='resumen')||p.kind==='resumen'&&other.length)throw Error('Ya hay registros de ese mes. Un resumen mensual no puede coexistir con nóminas individuales del mismo periodo; revisa el resumen o los registros existentes primero.');
  const t=payrollTransaction(p);if(p.account&&t.amount<=0)throw Error('El neto debe ser positivo para registrar el ingreso');if(p.account)validateTx(s,t);
@@ -199,6 +241,7 @@ export function references(s,id){return s.transactions.some(t=>t.account===id||t
 export function validateBackup(input){return validateState(structuredClone(input))}
 export function validateState(s){const fail=()=>{throw Error('Copia de seguridad incompatible o con datos incoherentes.')};if(!s||s.schema!==1)fail();if(s.revision!==undefined&&(!Number.isSafeInteger(s.revision)||s.revision<0))fail();
  if(s.templates===undefined)s.templates=[];if(Array.isArray(s.recurring))s.recurring=s.recurring.map(r=>{if(!r||typeof r!=='object')fail();return {...r,mode:r.mode??'manual',effectiveFrom:r.effectiveFrom||r.start}});
+ if(s.settings?.homeLayout!==undefined&&(!s.settings.homeLayout||!Array.isArray(s.settings.homeLayout.order)||!Array.isArray(s.settings.homeLayout.favorites)||[...s.settings.homeLayout.order,...s.settings.homeLayout.favorites].some(x=>typeof x!=='string')))fail();
  const arr=['accounts','cards','transactions','budgets','goals','payrolls','pending','recurring','templates','categories','closed'];if(arr.some(k=>!Array.isArray(s[k]))||!s.settings||typeof s.settings!=='object')fail();
  const unique=(list)=>list.every(x=>x&&typeof x.id==='string'&&x.id&&typeof x==='object')&&new Set(list.map(x=>x.id)).size===list.length;
  if(arr.slice(0,9).some(k=>!unique(s[k]))||!unique([...s.accounts,...s.cards])||s.categories.some(x=>typeof x!=='string'||!x.trim())||!s.categories.includes('Nómina')||!s.categories.includes('Otros ingresos'))fail();
@@ -209,16 +252,18 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  const has=id=>accountList(s).some(a=>a.id===id);
  if(s.budgets.some(b=>!validMonth(b.month)||!s.categories.includes(b.category)||!positive(b.amount))||new Set(s.budgets.map(b=>b.month+'|'+b.category)).size!==s.budgets.length)fail();
  if(s.goals.some(g=>!name(g.name)||!positive(g.target)||!integer(g.saved)||g.saved<0||!integer(g.monthly)||g.monthly<0||(g.account&&!has(g.account))||(g.deadline&&!validDate(g.deadline))))fail();
- if(s.payrolls.some(p=>!validMonth(p.period)||(!validDate(p.date)&&!(p.kind==='resumen'&&!p.account&&!p.date))||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||(p.shift!==undefined&&typeof p.shift!=='string')||[...p.earnings,...p.deductions].some(x=>!name(x.name)||!positive(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!p.attachment.data.startsWith('data:application/pdf;base64,')))))fail();
+ if(s.payrolls.some(p=>!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date))||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||(p.shift!==undefined&&typeof p.shift!=='string')||[...p.earnings,...p.deductions].some(x=>!name(x.name)||!positive(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!p.attachment.data.startsWith('data:application/pdf;base64,')))))fail();
+ if(s.payrolls.some(p=>p.employerContributions!==undefined&&(!Array.isArray(p.employerContributions)||p.employerContributions.some(x=>!x||!name(x.name)||!positive(x.amount)))))fail();
  if(s.payrolls.some(p=>p.kind==='resumen'&&s.payrolls.some(q=>q.id!==p.id&&q.period===p.period)))fail();
  for(const p of s.payrolls){const t=s.transactions.find(t=>t.id==='pay-'+p.id);if(p.account?(!t||t.amount!==payrollTotal(p).net||t.account!==p.account||t.date!==p.date||t.type!=='income'||t.origin!=='payroll'||t.originId!==p.id):!!t)fail()}
  if(s.pending.some(p=>!name(p.description)||!positive(p.amount)||!validDate(p.date)||!Array.isArray(p.payments)||!unique(p.payments)||p.payments.some(x=>!positive(x.amount)||!validDate(x.date)||(x.account&&!has(x.account)))||sum(p.payments,x=>x.amount)>p.amount))fail();
  for(const p of s.pending)for(const x of p.payments){const t=s.transactions.find(t=>t.id==='pending-'+x.id);if(x.account?(!t||t.amount!==x.amount||t.account!==x.account||t.date!==x.date||t.type!=='income'||t.origin!=='pending'||t.originId!==p.id):!!t)fail()}
  try{s.recurring.forEach(r=>validateRule(s,r));s.templates.forEach(t=>validateTemplate(s,t))}catch{fail()}
+ s.settings.homeLayout=normalizeHomeLayout(s.settings.homeLayout);
  if(s.closed.some(m=>!validMonth(m))||!['light','dark','system'].includes(s.settings.theme))fail();
  if(s.settings.pin&&(!/^[a-f0-9]{32}$/.test(s.settings.pin.salt)||!/^[a-f0-9]{64}$/.test(s.settings.pin.hash)))fail();
  // A conservative bound keeps every balance and reported aggregate in exact integer cents.
- const magnitudes=[...s.accounts.map(a=>a.opening),...s.cards.filter(c=>c.type==='credit').map(c=>c.debt),...s.transactions.map(t=>t.amount),...s.budgets.map(b=>b.amount),...s.goals.flatMap(g=>[g.target,g.saved,g.monthly]),...s.payrolls.flatMap(p=>[...p.earnings,...p.deductions].map(x=>x.amount)),...s.pending.map(p=>p.amount)];
+ const magnitudes=[...s.accounts.map(a=>a.opening),...s.cards.filter(c=>c.type==='credit').map(c=>c.debt),...s.transactions.map(t=>t.amount),...s.budgets.map(b=>b.amount),...s.goals.flatMap(g=>[g.target,g.saved,g.monthly]),...s.payrolls.flatMap(p=>[...p.earnings,...p.deductions,...(p.employerContributions||[])].map(x=>x.amount)),...s.pending.map(p=>p.amount)];
  let total=0;for(const amount of magnitudes){total+=Math.abs(amount);if(!Number.isSafeInteger(total))fail()}
  return s;
 }
