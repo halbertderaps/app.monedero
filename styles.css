@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:086 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:087 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -853,7 +853,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .card-design [hidden]{display:none!important}
 @media(max-width:365px){.finish-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card-brand strong{font-size:15px}.payment-info{padding:11px}}
 
-/* Account identities · 0.8.6 DEV */
+/* Account identities · 0.8.7 DEV */
 .account-branded{position:relative;overflow:hidden;border-top:3px solid var(--account-brand);padding:19px 20px 17px}
 .account-branded .head{gap:12px}
 .account-brand-mark{width:50px;height:50px;flex:none;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:var(--account-brand);background:var(--paper);background:color-mix(in srgb,var(--account-brand) 12%,var(--surface,#fff));border:1px solid color-mix(in srgb,var(--account-brand) 30%,transparent);font-weight:820}
@@ -882,7 +882,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .detail-brand-mark{background:#ffffffed;color:var(--account-brand);width:56px;height:56px}
 .account-logo-choice{display:flex;align-items:center;gap:10px;font-size:13px}
 .account-logo-choice input[type=checkbox]{width:20px;height:20px;flex:none}
-.app-header[data-section="home"]{--art-width:62%}
+
 .app-header[data-section="home"] .section-art{object-position:72% 45%}
 @media(max-width:570px){.account-branded{padding:16px}.account-branded .head{gap:9px}.account-brand-mark{width:46px;height:46px}.compact-brand-mark{width:38px;height:38px}.account-branded .account-head-actions .button{width:35px;min-width:35px}.account-detail-spark .account-spark svg{height:68px}.app-header[data-section="home"] .section-art{object-position:74% 48%}}
 
@@ -891,3 +891,35 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .compact-brand-mark.wordmark{width:60px;padding:4px}
 .detail-brand-mark.wordmark{width:88px;padding:6px}
 @media(max-width:570px){.account-brand-mark.wordmark{width:69px;padding:5px}.compact-brand-mark.wordmark{width:54px;padding:4px}.detail-brand-mark.wordmark{width:83px}}
+
+/* One shared header frame per viewport. Leave room for multiline titles and monthly actions. */
+.app-header[data-section]{display:flex;flex-direction:column;justify-content:center;height:174px;min-height:174px}
+.app-header[data-section] .topbar{flex-wrap:nowrap;min-height:128px;padding-right:0}
+.app-header[data-section] .topbar>div:first-child{max-width:76%}
+.app-header[data-section] .top-actions{flex-wrap:nowrap;min-height:42px}
+.app-header[data-section] .section-art{width:var(--art-width);object-fit:cover}
+@media(min-width:851px) and (max-width:1040px){
+ .app-header[data-section]{padding-inline:16px}
+ .app-header[data-section] .top-actions{gap:4px}
+ .app-header[data-section] .top-actions>.primary{padding-inline:9px;font-size:12px}
+ .app-header[data-section] .month-control strong{min-width:105px;font-size:11px}
+}
+@media(max-width:850px){
+ .app-header[data-section]{height:224px;min-height:224px}
+ .app-header[data-section] .topbar{min-height:122px}
+ .app-header[data-section] .topbar>div:first-child{max-width:72%}
+}
+@media(max-width:570px){
+ .app-header[data-section]{height:214px;min-height:214px}
+ .app-header[data-section] .mobile-top{margin-bottom:12px}
+ .app-header[data-section] .topbar{min-height:128px}
+ .app-header[data-section] .topbar h1{font-size:clamp(20px,5.75vw,28px)}
+ .app-header[data-section] .topbar>div:first-child{max-width:74%}
+ .app-header[data-section] .top-actions{min-height:40px}
+ .app-header[data-section] .month-control .iconbtn{height:32px;min-height:32px}
+ .app-header[data-section] .section-art{top:35px;height:calc(100% - 35px)}
+}
+@media(max-width:360px){
+ .app-header[data-section] .topbar h1{font-size:19px}
+ .app-header[data-section] .topbar .sub{font-size:11px}
+}

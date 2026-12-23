@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 0.8.7 DEV — corrección visual
+
+- Se recuperan las siete cabeceras originales de 0.8.5 y se mantiene el edificio bancario de Inicio de 0.8.6.
+- Mismo marco adaptable en los ocho apartados. Se respeta la proporción de las imágenes.
+- Se corrigen los seis materiales de las tarjetas. Las muestras, la vista previa y el detalle comparten la textura.
+- Prueba de integridad de cada imagen para evitar intercambios accidentales.
+
 ## 0.8.6 DEV — identidad bancaria y alta definición
 
 - Reconocimiento de entidades, colores y distintivos; edición de imagen local y color.

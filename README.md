@@ -1,6 +1,13 @@
-# MONEDERO — v0.8.6 DEV
+# MONEDERO — v0.8.7 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## 0.8.7 DEV — corrección visual
+
+- Se recuperan las siete cabeceras originales de 0.8.5 y se mantiene el edificio bancario de Inicio de 0.8.6.
+- Mismo marco adaptable en los ocho apartados. Se respeta la proporción de las imágenes.
+- Se corrigen los seis materiales de las tarjetas. Las muestras, la vista previa y el detalle comparten la textura.
+- Prueba de integridad de cada imagen para evitar intercambios accidentales.
 
 ## 0.8.6 DEV — identidad bancaria y alta definición
 
@@ -65,7 +72,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.8.6 DEV"
+git commit -m "MONEDERO v0.8.7 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
