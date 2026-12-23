@@ -1,4 +1,4 @@
-export const VERSION='0.8.1 DEV';
+export const VERSION='0.8.2 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -142,7 +142,7 @@ export function deductionCategory(line){
  const n=String(line.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  if(/sin desglose|sin clasificar|no desglos|diferencia|otras deducciones \(pdf\)/.test(n))return 'unknown';
  if(/\bi\.?\s*r\.?\s*p\.?\s*f\b|^\/401\b/.test(n))return 'irpf';
- if(/seguridad social|cotizaci|cont[. ]?\s*comunes|contingencias|formac|desempleo|\bmei\b|jubilacion anticipada|^\/(350|380)\b/.test(n))return 'social';
+ if(/seguridad social|cotizaci|cont[. ]?\s*comunes|contingencias|formac|desempleo|\bmei\b|jubilacion anticipada|cuota (?:de )?solidaridad|^\/(350|380)\b/.test(n))return 'social';
  return 'other';
 }
 // v0.3/0.4 imported the spreadsheet's gross-minus-net column as IRPF.

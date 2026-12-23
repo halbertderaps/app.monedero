@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 0.8.2 DEV — nóminas municipales de varias páginas
+
+Se suman las partidas de las hojas con cabecera compatible y resumen idéntico. El pie repetido se utiliza una sola vez. Las aportaciones empresariales se mantienen separadas aunque continúen en otra página. Se rechazan hojas duplicadas y discrepancias en la suma. Revisa que el PDF incluya todas las páginas, especialmente las que solo contienen aportaciones empresariales.
+
 ## 0.8.1 DEV — Configuración e Inicio
 
 - Inicio con cinco movimientos por defecto, filtros de actividad y límites de cuentas personalizables.

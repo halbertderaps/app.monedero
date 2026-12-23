@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:081 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:082 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}

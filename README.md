@@ -1,6 +1,10 @@
-# MONEDERO — v0.8.1 DEV
+# MONEDERO — v0.8.2 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## 0.8.2 DEV — nóminas municipales de varias páginas
+
+Se suman las partidas de las hojas con cabecera compatible y resumen idéntico. El pie repetido se utiliza una sola vez. Las aportaciones empresariales se mantienen separadas aunque continúen en otra página. Se rechazan hojas duplicadas y discrepancias en la suma. Revisa que el PDF incluya todas las páginas, especialmente las que solo contienen aportaciones empresariales.
 
 ## Configuración · 0.8.1 DEV
 
@@ -37,7 +41,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.8.1 DEV"
+git commit -m "MONEDERO v0.8.2 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```

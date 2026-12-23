@@ -1,5 +1,5 @@
-// RELEASE:081 — payroll summaries and conservative local PDF text parsing.
-import {cents,validDate,validMonth,savePayroll,payrollTotal,payrollDeductions,deductionCategory,deductionCategories,uid,hasUnknownPayrollDeductions,validPayrollAmount} from './core.mjs?v=081';
+// RELEASE:082 — payroll summaries and conservative local PDF text parsing.
+import {cents,validDate,validMonth,savePayroll,payrollTotal,payrollDeductions,deductionCategory,deductionCategories,uid,hasUnknownPayrollDeductions,validPayrollAmount} from './core.mjs?v=082';
 export const payrollKinds={ordinaria:'Ordinaria',extra:'Paga extra',mixta:'Ordinaria + extra',atrasos:'Atrasos',otra:'Otra',resumen:'Resumen mensual'};
 export const payrollShifts={practicas:'Prácticas',manana:'Mañana',tarde:'Tarde',noche:'Noche',otro:'Otro'};
 export const payrollSort=(a,b)=>b.period.localeCompare(a.period)||(b.date||'').localeCompare(a.date||'');
@@ -227,13 +227,43 @@ export function parseMadridPayroll(pages){
  for(let p=0;p<pages.length;p++)for(let i=0;i<pages[p].length;i++){
   const layout=headerLayout([pages[p][i]]),next=pages[p][i+1];
   // Two lines of column headers, provided the second has no monetary figure.
-  const combined=!layout&&next&&(!Number.isFinite(pages[p][i].y)||Math.abs(pages[p][i].y-next.y)<=22)&&!monetaryCells(next).length?headerLayout([pages[p][i],next]):null;
+  const combined=!layout&&next&&!headerLayout([next])&&(!Number.isFinite(pages[p][i].y)||Math.abs(pages[p][i].y-next.y)<=22)&&!monetaryCells(next).length?headerLayout([pages[p][i],next]):null;
   if(layout||combined){headers.set(p+':'+i,{layout:layout||combined,span:layout?1:2});if(combined)i++}
  }
  if(!headers.size)return null;
  const empty=warnings=>({format:'madrid',gross:null,net:null,deductions:null,irpf:null,period:null,date:null,canApply:false,canReview:false,earnings:[],deductionLines:[],employerContributions:[],issues:[],warnings});
  const all=pages.flat(),summaryCount=all.filter(r=>isSummary(norm(r.text))).length,netCount=all.filter(r=>isNet(norm(r.text))).length;
- if(summaryCount>1||netCount>1)return empty(['Se detectó más de un recibo de nómina. Selecciona un único recibo.']);
+ if(summaryCount>1||netCount>1){
+  const reject=()=>empty(['Se detectó más de un recibo de nómina. Selecciona un único recibo.']);
+  if(pages.length!==summaryCount||pages.length!==netCount||headers.size!==pages.length)return reject();
+  const joined=[],seen=new Set();
+  let identity,footer;
+  for(const [p,rows] of pages.entries()){
+   const h=rows.findIndex((r,i)=>headers.has(p+':'+i));
+   const a=rows.findIndex(r=>isSummary(norm(r.text))),b=rows.findIndex(r=>isNet(norm(r.text)));
+   if(h<2||a<=h||b<=a)return reject();
+   // The first municipal sheet may include an additional 11-digit field.
+   // Compare the remaining header, including the stable employee identifiers.
+   const pre=rows.slice(0,h).map(r=>norm(r.text));
+   const signature=JSON.stringify(pre);
+   const foot=rows.slice(a,b+1).map(r=>norm(r.text)).join(' ');
+   if(!p){
+    identity=new Set([signature,JSON.stringify(pre.map(t=>t.replace(/ \d{11}(?= \d{12}$)/,'')))]);
+    footer=foot;
+   }
+   if(!identity.has(signature)||foot!==footer)return reject();
+   const detail=rows.slice(h+headers.get(p+':'+h).span,a);
+   const key=detail.map(r=>norm(r.text)).join(' ');
+   if(!key||seen.has(key))return reject();
+   seen.add(key);
+   // Preserve the employer section across page breaks. Only the last
+   // footer is a reference for the sum of all individual signed rows.
+   joined.push(rows.slice(p?h:0,p===pages.length-1?b+1:a));
+  }
+  const combined=parseMadridPayroll(joined);
+  if(!combined?.canApply)return reject();
+  return {...combined,combinedPages:pages.length};
+ }
  const earnings=[],deductionLines=[],employerContributions=[],issues=[],warnings=[];
  const totalSets={gross:new Set(),deductions:new Set(),net:new Set()},periods=new Set(),paidDates=new Set();
  const note=(page,index,reason)=>issues.push({page:page+1,row:index+1,reason});

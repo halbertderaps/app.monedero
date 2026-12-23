@@ -91,3 +91,25 @@ test('la plantilla municipal por OCR también exige verificación',()=>{
  const r=dissect(base(),true);assert.ok(r.ocr);assert.equal(r.canApply,false);assert.equal(r.net,130000);
  assert.deepEqual(r.candidates.map(x=>x.role),['earn','earn','irpf']);
 });
+
+function multiPage(){
+ const sheet=(...entries)=>[row(cell('ENTIDAD DE PRUEBA',10,100)),row(cell('PERSONA A',10,80)),header(),...entries,totals(),end()];
+ return [sheet(line('0100','SUELDO Retro 01','600,00')),sheet(line('0100','SUELDO Retro 02','600,00')),
+  sheet(line('0100','SUELDO','300,00'),line('/401','IRPF','200,00','ded'),employer()),
+  sheet(line('/351','Empr.cont.comunes','99,00','employer')),sheet(line('/352','Empresa IT','1,00','employer'))];
+}
+test('cinco hojas, un solo pie computado y aportaciones que continúan en otra hoja',()=>{
+ const r=parseMadridPayroll(multiPage());
+ assert.equal(r.canApply,true);assert.equal(r.combinedPages,5);assert.equal(r.net,130000);
+ assert.deepEqual(amounts(r),[60000,60000,30000]);assert.deepEqual(r.employerContributions.map(x=>x.amount),[9900,100]);
+});
+test('no unir páginas repetidas, cabeceras distintas, totales discrepantes o sumas incompletas',()=>{
+ for(const alter of [p=>p.push(p[4]),p=>p[2][1]=row(cell('PERSONA B',10,80)),p=>p[1][4]=totals('1.400,00'),p=>p.shift()]){
+  const pages=multiPage();alter(pages);const r=parseMadridPayroll(pages);
+  assert.equal(r.canApply,false);assert.equal(r.canReview,false);
+ }
+});
+test('la cuota de solidaridad del trabajador queda separada de otras deducciones',()=>{
+ assert.equal(C.deductionCategory({name:'/SC0 Trab. cuota solidaridad'}),'social');
+ assert.equal(C.deductionCategory({name:'4401 RETENCIÓN CUOTA SINDICAL'}),'other');
+});
