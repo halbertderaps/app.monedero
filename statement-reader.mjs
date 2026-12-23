@@ -1,6 +1,6 @@
-// RELEASE:083
+// RELEASE:084
 // Local, bounded reader of bank statements. No network, formulas/macros or embedded objects are executed.
-import {cents,validDate} from './core.mjs?v=083';
+import {cents,validDate} from './core.mjs?v=084';
 const MAX_FILE=15*1024*1024,MAX_EXPANDED=40*1024*1024,MAX_ROWS=5000,MAX_COLS=128,MAX_CELLS=250000;
 const bad=(message='El archivo Excel está dañado o utiliza un formato no compatible.')=>{throw Error(message)};
 const dv=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);

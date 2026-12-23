@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## 0.8.4 DEV — cabeceras de sección
+
+Las ocho pantallas principales tienen imágenes WebP propias sobre el fondo grafito. En móvil la fotografía ocupa la zona derecha bajo la barra de controles. Las imágenes se sirven desde la propia aplicación y se guardan en la caché 084. Los datos financieros y las preferencias existentes se conservan.
+
 ## 0.8.3 DEV — conceptos de nómina agrupados
 
 Los apuntes repetidos se muestran con el total y una flecha debajo. Pulsa el resumen para consultar el detalle. Las líneas con sufijo Retro y mes se suman al concepto de la misma clave. Los códigos de nómina diferentes se conservan por separado. Las cantidades negativas restan y los grupos que suman cero se mantienen.
