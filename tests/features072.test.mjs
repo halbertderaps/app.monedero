@@ -85,3 +85,9 @@ test('si solo se recuperan los totales impresos, se permite revisar únicamente 
  const p=[[header(),row(cell('0100',20,23),cell('SUELDO',50,130),cell('ilegible',530,35)),totals(),end()]];
  const x=parseMadridPayroll(p);assert.equal(x.canApply,false);assert.equal(x.canReview,true);assert.match(x.earnings[0].name,/sin desglose/);assert.equal(x.deductionLines[0].category,'unknown');assert.equal(x.net,130000);
 });
+
+import {dissect} from '../universal.mjs';
+test('la plantilla municipal por OCR también exige verificación',()=>{
+ const r=dissect(base(),true);assert.ok(r.ocr);assert.equal(r.canApply,false);assert.equal(r.net,130000);
+ assert.deepEqual(r.candidates.map(x=>x.role),['earn','earn','irpf']);
+});

@@ -1,4 +1,4 @@
-export const VERSION='0.7.2 DEV';
+export const VERSION='0.8.0 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -168,7 +168,7 @@ export function payrollTransaction(p){return {id:'pay-'+p.id,type:'income',date:
 export function savePayroll(s,p){
  if(!Array.isArray(p.earnings)||!p.earnings.length||!Array.isArray(p.deductions)||p.employerContributions!==undefined&&!Array.isArray(p.employerContributions)||[...p.earnings,...p.deductions,...(p.employerContributions||[])].some(x=>!x||typeof x.name!=='string'||!x.name.trim()||!validPayrollAmount(x.amount)))throw Error('Revisa los conceptos de nómina y sus importes (pueden llevar signo, pero no ser cero).');
  if(!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date)))throw Error('Indica un periodo y la fecha real de cobro si vinculas una cuenta.');
- if(p.attachment?.data&&s.payrolls.some(x=>x.id!==p.id&&x.attachment?.data===p.attachment.data))throw Error('Este PDF ya está asociado a otra nómina. Edita el registro existente.');
+ if(p.attachment?.data&&s.payrolls.some(x=>x.id!==p.id&&x.attachment?.data===p.attachment.data))throw Error(p.attachment.data.startsWith('data:image/')?'Esta imagen ya está asociada a otra nómina. Edita el registro existente.':'Este PDF ya está asociado a otra nómina. Edita el registro existente.');
  const other=s.payrolls.filter(x=>x.id!==p.id&&x.period===p.period);
  if(other.some(x=>x.kind==='resumen')||p.kind==='resumen'&&other.length)throw Error('Ya hay registros de ese mes. Un resumen mensual no puede coexistir con nóminas individuales del mismo periodo; revisa el resumen o los registros existentes primero.');
  const t=payrollTransaction(p);if(p.account&&t.amount<=0)throw Error('El neto debe ser positivo para registrar el ingreso');if(p.account)validateTx(s,t);
@@ -447,9 +447,12 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  const has=id=>accountList(s).some(a=>a.id===id);
  if(s.budgets.some(b=>!validMonth(b.month)||!s.categories.includes(b.category)||!positive(b.amount))||new Set(s.budgets.map(b=>b.month+'|'+b.category)).size!==s.budgets.length)fail();
  if(s.goals.some(g=>!name(g.name)||!positive(g.target)||!integer(g.saved)||g.saved<0||!integer(g.monthly)||g.monthly<0||(g.account&&!has(g.account))||(g.deadline&&!validDate(g.deadline))))fail();
- if(s.payrolls.some(p=>!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date))||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||(p.shift!==undefined&&typeof p.shift!=='string')||[...p.earnings,...p.deductions].some(x=>!x||!name(x.name)||!validPayrollAmount(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!p.attachment.data.startsWith('data:application/pdf;base64,')))))fail();
+ if(s.payrolls.some(p=>!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date))||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||(p.shift!==undefined&&typeof p.shift!=='string')||[...p.earnings,...p.deductions].some(x=>!x||!name(x.name)||!validPayrollAmount(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!/^data:(?:application\/pdf|image\/(?:png|jpeg|webp));base64,/.test(p.attachment.data)))))fail();
  if(s.payrolls.some(p=>p.employerContributions!==undefined&&(!Array.isArray(p.employerContributions)||p.employerContributions.some(x=>!x||!name(x.name)||!validPayrollAmount(x.amount)))))fail();
  if(s.payrolls.some(p=>p.deductions.some(x=>x.category!==undefined&&!Object.hasOwn(deductionCategories,x.category))))fail();
+ const profiles=s.settings.payrollProfiles;
+ if(profiles!==undefined&&(!Array.isArray(profiles)||profiles.length>60||profiles.some(v=>!v||!validStmtText(v.key,100)||!validStmtText(v.name,100)||!Array.isArray(v.rules)||v.rules.length>500||v.rules.some(r=>!r||!validStmtText(r.key,180)||!['earn','irpf','social','other','unknown','employer','baseSS','baseTax','skip'].includes(r.role))||!Array.isArray(v.columns)||v.columns.length>8||v.columns.some(c=>!c||!['earn','unknown'].includes(c.role)||!Number.isFinite(c.position)||c.position<0||c.position>1))))fail();
+ for(const p of s.payrolls){const v=p.documentInfo;if(v!=null&&(typeof v.issuer!=='string'||v.issuer.length>100||typeof v.rate!=='string'||v.rate.length>7||!Array.isArray(v.information)||v.information.length>350||v.information.some(x=>!x||!validStmtText(x.name,180)||!validPayrollAmount(x.amount)||!['baseSS','baseTax'].includes(x.role))))fail()}
  s.payrolls.forEach(normalizeLegacyPayroll);
  if(s.payrolls.some(p=>p.kind==='resumen'&&s.payrolls.some(q=>q.id!==p.id&&q.period===p.period)))fail();
  for(const p of s.payrolls){const t=s.transactions.find(t=>t.id==='pay-'+p.id);if(p.account?(!t||t.amount!==payrollTotal(p).net||t.account!==p.account||t.date!==p.date||t.type!=='income'||t.origin!=='payroll'||t.originId!==p.id):!!t)fail()}

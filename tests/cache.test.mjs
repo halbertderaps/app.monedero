@@ -7,8 +7,8 @@ const vendor=readdirSync(new URL('../vendor',import.meta.url),{recursive:true,wi
 const root='https://example.test/app.monedero/';
 function harness(stale=false){
  const handlers={},store=new Map(),assets=new Map(),requests=[];let offline=false,skipped=false,claimed=false;
- for(const f of ['index.html','styles.css','app.mjs','core.mjs','db.mjs','mobile.mjs','payroll.mjs','pdf-reader.mjs','statement-reader.mjs','statements.mjs',...vendor,'manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','assets/hero.webp']){
-  const path=['styles.css','app.mjs','core.mjs','db.mjs','mobile.mjs','payroll.mjs','pdf-reader.mjs','statement-reader.mjs','statements.mjs'].includes(f)?f+'?v=072':f;
+ for(const f of ['index.html','styles.css','app.mjs','core.mjs','db.mjs','mobile.mjs','payroll.mjs','pdf-reader.mjs','statement-reader.mjs','statements.mjs','universal.mjs',...vendor,'manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','assets/hero.webp']){
+  const path=['styles.css','app.mjs','core.mjs','db.mjs','mobile.mjs','payroll.mjs','pdf-reader.mjs','statement-reader.mjs','statements.mjs','universal.mjs'].includes(f)?f+'?v=080':f;
   assets.set(root+path,stale&&f==='core.mjs'?"export const VERSION='0.1.1 DEV';":f.startsWith('vendor/')||f.endsWith('.png')||f.endsWith('.webp')?'image':read(f));
  }
  const fetcher=async(req,opts)=>{requests.push([req.url||req,req.cache||opts?.cache]);if(offline)throw Error('offline');const data=assets.get(req.url||req);return data===undefined?new Response('not found',{status:404}):new Response(data)};
@@ -21,40 +21,43 @@ test('snapshots de caché versionados: se instala la versión correcta y resiste
  const h=harness();await h.caches.open('monedero-v0.1.2-dev-1');await h.fire('install');assert.equal(h.skipped,true);assert.ok(h.requests.every(x=>x[1]==='reload'));
  await h.fire('activate');assert.equal(h.claimed,true);assert.equal(h.store.has('monedero-v0.1.2-dev-1'),false);
  h.assets.set(root+'index.html','<html data-release="999">incomplete remote release</html>');
- const onlineShell=await h.get({method:'GET',url:root,mode:'navigate'});assert.match(await onlineShell.text(),/data-release="072"/);
+ const onlineShell=await h.get({method:'GET',url:root,mode:'navigate'});assert.match(await onlineShell.text(),/data-release="080"/);
  h.offline();
- const core=await h.get(new Request(root+'core.mjs?v=072'));assert.match(await core.text(),/function moneyText/);
- const html=await h.get({method:'GET',url:root,mode:'navigate'});assert.match(await html.text(),/data-release="072"/);
- const reader=await h.get(new Request(root+'pdf-reader.mjs?v=072'));assert.match(await reader.text(),/inspectPayrollPDF/);const worker=await h.get(new Request(root+'vendor/pdfjs-5.6.205/pdf.worker.min.mjs'));assert.ok(worker);
+ for(const file of ['spa.traineddata','tesseract-core-lstm.wasm','tesseract-core-lstm.js','worker.min.js','tesseract.esm.min.js']){
+  const res=await h.get(new Request(root+'vendor/ocr/'+file));assert.ok(res.ok,file);
+ }
+ const core=await h.get(new Request(root+'core.mjs?v=080'));assert.match(await core.text(),/function moneyText/);
+ const html=await h.get({method:'GET',url:root,mode:'navigate'});assert.match(await html.text(),/data-release="080"/);
+ const reader=await h.get(new Request(root+'pdf-reader.mjs?v=080'));assert.match(await reader.text(),/inspectPayrollPDF/);const worker=await h.get(new Request(root+'vendor/pdfjs-5.6.205/pdf.worker.min.mjs'));assert.ok(worker);
  const old=await h.get(new Request(root+'core.mjs'));assert.equal(old,undefined);
 });
 test('no se activa una instalación con módulo contable de una versión anterior',async()=>{
- const h=harness(true);await h.caches.open('monedero-v0.1.2-dev-1');await assert.rejects(h.fire('install'),/distintas versiones/);assert.equal(h.skipped,false);assert.equal(h.store.has('monedero-v0.7.2-dev-072'),false);assert.equal(h.store.has('monedero-v0.1.2-dev-1'),true);
+ const h=harness(true);await h.caches.open('monedero-v0.1.2-dev-1');await assert.rejects(h.fire('install'),/distintas versiones/);assert.equal(h.skipped,false);assert.equal(h.store.has('monedero-v0.8.0-dev-080'),false);assert.equal(h.store.has('monedero-v0.1.2-dev-1'),true);
 });
 test('HTML y módulos ES comparten la etiqueta de versión; protección ante un core obsoleto',()=>{
- assert.match(read('index.html'),/app\.mjs\?v=072/);assert.match(read('index.html'),/styles\.css\?v=072/);
- assert.match(read('app.mjs'),/core\.mjs\?v=072/);assert.match(read('app.mjs'),/db\.mjs\?v=072/);assert.match(read('app.mjs'),/mobile\.mjs\?v=072/);
+ assert.match(read('index.html'),/app\.mjs\?v=080/);assert.match(read('index.html'),/styles\.css\?v=080/);
+ assert.match(read('app.mjs'),/core\.mjs\?v=080/);assert.match(read('app.mjs'),/db\.mjs\?v=080/);assert.match(read('app.mjs'),/mobile\.mjs\?v=080/);
  assert.match(read('app.mjs'),/C\.VERSION!==EXPECTED_RELEASE\|\|typeof C\.moneyText/);
 });
 
 test('un CSS o componente de gestos de una versión anterior impide la activación',async()=>{
- for(const file of ['styles.css','mobile.mjs','db.mjs','statement-reader.mjs','statements.mjs']){
-  const h=harness();await h.caches.open('monedero-v0.2.1-dev-021');h.assets.set(root+file+'?v=072','// RELEASE:021');
+ for(const file of ['styles.css','mobile.mjs','db.mjs','statement-reader.mjs','statements.mjs','universal.mjs']){
+  const h=harness();await h.caches.open('monedero-v0.2.1-dev-021');h.assets.set(root+file+'?v=080','// RELEASE:021');
   await assert.rejects(h.fire('install'),/distintas versiones/);assert.equal(h.skipped,false);assert.equal(h.store.has('monedero-v0.2.1-dev-021'),true);
  }
 });
 test('el worker anuncia la versión verificada al cliente',async()=>{
  const h=harness();await h.fire('install');let response;h.handlers.message({data:{type:'MONEDERO_RELEASE'},source:{postMessage(m){response=m}}});
- assert.equal(response.version,'0.7.2 DEV');assert.equal(response.release,'072');
+ assert.equal(response.version,'0.8.0 DEV');assert.equal(response.release,'080');
 });
 
 test('actualizar con una pestaña abierta conserva solo los módulos exactos de la versión inmediatamente anterior',async()=>{
- const h=harness();await h.caches.open('monedero-v0.7.1-dev-071');await h.caches.open('monedero-v0.6.0-dev-060');
- const previous=root+'pdf-reader.mjs?v=071';h.store.get('monedero-v0.7.1-dev-071').set(previous,new Response('old verified reader'));
+ const h=harness();await h.caches.open('monedero-v0.7.2-dev-072');await h.caches.open('monedero-v0.6.0-dev-060');
+ const previous=root+'pdf-reader.mjs?v=072';h.store.get('monedero-v0.7.2-dev-072').set(previous,new Response('old verified reader'));
  await h.fire('install');await h.fire('activate');h.offline();
  assert.equal(h.store.has('monedero-v0.6.0-dev-060'),false);
  assert.equal(await (await h.get(new Request(previous))).text(),'old verified reader');
- assert.match(await (await h.get(new Request(root+'pdf-reader.mjs?v=072'))).text(),/RELEASE:072/);
- assert.equal((await h.get(new Request(root+'core.mjs?v=071'))).type,'error');
- assert.equal(await h.get(new Request(root+'private.json?v=071')),undefined);
+ assert.match(await (await h.get(new Request(root+'pdf-reader.mjs?v=080'))).text(),/RELEASE:080/);
+ assert.equal((await h.get(new Request(root+'core.mjs?v=072'))).type,'error');
+ assert.equal(await h.get(new Request(root+'private.json?v=072')),undefined);
 });

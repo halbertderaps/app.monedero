@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 0.8.0 DEV — importación de nóminas
+- Lectura local de PDF digital, PDF escaneado, JPG, PNG y WebP. OCR en español integrado en la caché 080.
+- Clasificación editable por concepto, revisión de importes, bases y tipos de retención. Perfiles de emisor opcionales.
+- Comprobación de diferencias en céntimos y confirmación de las lecturas generales y por OCR antes de registrar el ingreso.
+- Se conserva el lector municipal. 132 pruebas automatizadas con documentos sintéticos y comprobación de la caché sin conexión.
+
 ## 0.7.2 DEV — lector de nóminas
 - Interpretación flexible por columnas, reconstrucción de fragmentos, conceptos y claves variables, páginas de un único recibo; no se mezclan recibos.
 - Regularizaciones con signo en devengos, deducciones y aportaciones empresariales; saldos vinculados y observatorio coherentes.

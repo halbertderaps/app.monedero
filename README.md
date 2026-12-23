@@ -1,6 +1,16 @@
-# MONEDERO — v0.7.2 DEV
+# MONEDERO — v0.8.0 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## Lector de nóminas · 0.8.0 DEV
+
+1. Abre Nóminas → Nueva nómina. Elige un recibo en PDF, JPG, PNG o WebP de hasta 10 MB. Convierte las fotos HEIC antes de adjuntarlas.
+2. El lector conserva la plantilla de Madrid y analiza otros formatos por etiquetas, importes, secciones y posición. Usa OCR en español para imágenes y páginas sin importes legibles. Si la capa de texto del PDF falla, prueba «Reintentar con OCR». Máximo 30 páginas por PDF y 6 procesadas con OCR.
+3. En la lectura general comprueba emisor, periodo, porcentaje de IRPF y totales. Corrige o excluye las filas dudosas. «Recordar conceptos y columnas» guarda reglas locales por emisor tras guardar la nómina. El nombre del concepto se normaliza y las columnas se deducen de filas coincidentes. Esas reglas se incluyen en la copia de seguridad.
+4. Pulsa «Pasar al desglose». Añade las líneas ausentes y comprueba el líquido. Las bases y las cuotas empresariales son informativas. Una discrepancia con los totales indicados impide guardar el desglose. La lectura general y el OCR requieren confirmación explícita. Si el original es ilegible, utiliza la opción de solo adjuntar y transcribe los datos.
+5. Vincula una cuenta únicamente si quieres registrar el ingreso. Evita duplicarlo si ya figura en un extracto.
+
+Orientado a nóminas españolas en euros. Los diseños desconocidos, la baja resolución y los signos o decimales ilegibles pueden producir errores incluso cuando los totales coinciden. Verifica siempre el documento. Todo el análisis se ejecuta en el dispositivo. Tras la instalación completa, el motor Tesseract.js, el modelo español y PDF.js están disponibles sin conexión. Las copias incluyen adjuntos y datos personales. Guárdalas en un lugar privado.
 
 ## Arranque rápido
 
@@ -20,7 +30,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.7.2 DEV"
+git commit -m "MONEDERO v0.8.0 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```
@@ -67,7 +77,7 @@ IndexedDB almacena localmente el estado y los PDF. Los recursos de la app se alm
 
 Exporta una copia periódica y antes de actualizar/cambiar de dispositivo. En iPhone, si el navegador ofrece la opción de compartir archivos, puedes guardar el JSON mediante la hoja nativa de compartir. Comprueba que la instalación desde la pantalla de inicio conserva tus datos; según la versión y contexto del navegador, puede utilizar almacenamiento separado. Importa tu copia solo si hace falta y después de comprobar en qué instalación estás. El navegador puede eliminar datos por limpieza, modo privado, reinstalación o falta de espacio. La restauración reemplaza todos los datos actuales y desactiva el PIN importado. Un guardado desde una pestaña desactualizada se rechaza para evitar que sobrescriba cambios hechos en otra pestaña.
 
-La primera versión no importa extractos bancarios, no conecta con bancos, no procesa OCR de nóminas, no calcula intereses de financiación o cuotas de tarjetas automáticamente y no ejecuta transacciones reales. Los PDF se incorporan manualmente. Las recurrencias automáticas registran apuntes locales al abrir o recuperar la aplicación desbloqueada; no pueden ejecutarse si está cerrada ni ordenar operaciones bancarias. Las reglas anteriores a esta versión conservan el modo manual. Las coincidencias de fecha, tipo, cuentas e importe necesitan revisión para evitar dobles registros. El service worker utiliza recursos versionados para impedir mezclas de versiones. No borres los datos del sitio para actualizar: perderías los registros locales.
+La aplicación no conecta con bancos, no calcula intereses de financiación o cuotas de tarjetas automáticamente y no ejecuta transacciones reales. Los PDF se incorporan manualmente. Las recurrencias automáticas registran apuntes locales al abrir o recuperar la aplicación desbloqueada; no pueden ejecutarse si está cerrada ni ordenar operaciones bancarias. Las reglas anteriores a esta versión conservan el modo manual. Las coincidencias de fecha, tipo, cuentas e importe necesitan revisión para evitar dobles registros. El service worker utiliza recursos versionados para impedir mezclas de versiones. No borres los datos del sitio para actualizar: perderías los registros locales.
 
 
 ## Gestos e iPhone

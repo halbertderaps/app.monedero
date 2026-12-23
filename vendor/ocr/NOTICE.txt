@@ -1,0 +1,6 @@
+Tesseract.js 7.0.0 (naptha/tesseract.js), Apache 2.0, see LICENSE.md.
+Tesseract.js-core 7.0.0 (naptha/tesseract.js-core), Apache 2.0, see LICENSE.
+Bundled distribution files and license notices preserved.
+spa.traineddata from tesseract-ocr/tessdata_fast, Spanish LSTM language data.
+Git blob 72e901f13ca52cfe34cf239a368b9ed3c0ddaf26, Apache 2.0 (Apache-2.0.txt).
+https://github.com/tesseract-ocr/tessdata_fast
