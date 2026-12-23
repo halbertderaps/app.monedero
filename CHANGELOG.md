@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 0.8.10 DEV — cabeceras compactas
+
+- Altura común reducida de 214 a 132 px en móviles y de 174 a 138 px en escritorio (138 px también en tableta).
+- En móvil y tableta se integran el selector de mes y los controles en una única fila superior. Los títulos y subtítulos mantienen la alineación central.
+- Se conserva el encuadre integrado de las imágenes aprobadas, con sombras y degradado legibles. Se mantienen los nombres de sección y todas las acciones.
+- Sin cambios en los datos ni en la lógica financiera.
+
 ## 0.8.9 DEV — títulos centrados
 
 - Eliminado el icono de marca en las cabeceras y en la barra lateral; Inicio sigue disponible desde la navegación habitual.

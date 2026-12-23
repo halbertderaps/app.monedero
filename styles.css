@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:089 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:090 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -853,7 +853,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .card-design [hidden]{display:none!important}
 @media(max-width:365px){.finish-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card-brand strong{font-size:15px}.payment-info{padding:11px}}
 
-/* Account identities · 0.8.9 DEV */
+/* Account identities · 0.8.10 DEV */
 .account-branded{position:relative;overflow:hidden;border-top:3px solid var(--account-brand);padding:19px 20px 17px}
 .account-branded .head{gap:12px}
 .account-brand-mark{width:50px;height:50px;flex:none;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:var(--account-brand);background:var(--paper);background:color-mix(in srgb,var(--account-brand) 12%,var(--surface,#fff));border:1px solid color-mix(in srgb,var(--account-brand) 30%,transparent);font-weight:820}
@@ -892,27 +892,31 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .detail-brand-mark.wordmark{width:88px;padding:6px}
 @media(max-width:570px){.account-brand-mark.wordmark{width:69px;padding:5px}.compact-brand-mark.wordmark{width:54px;padding:4px}.detail-brand-mark.wordmark{width:83px}}
 
-/* Identical banner geometry for the eight sections. The two fixed rows keep
-   a heading in the same position with or without a period selector. */
-.app-header[data-section]{display:flex;flex-direction:column;justify-content:center;height:174px;min-height:174px}
+/* Compact shared header. Desktop: centered heading over the action row.
+   Mobile/tablet: the month and quick controls share the top row; the heading
+   is centered across both columns. Both rows stay aligned on every page. */
+.app-header[data-section]{
+ --art-width:clamp(200px,28%,280px);display:flex;flex-direction:column;justify-content:center;
+ height:138px;min-height:138px;padding:12px 20px;margin-bottom:16px
+}
 .app-header[data-section] .topbar{
- display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 44px;
- align-items:center;justify-items:center;justify-content:stretch;gap:8px;
- flex:1 1 0;min-height:0;width:100%;padding-right:0;text-align:center
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 42px;
+ align-items:center;justify-items:center;justify-content:stretch;gap:6px;
+ flex:1 1 0;min-height:0;width:100%;padding-right:0;margin:0;text-align:center
 }
 .app-header[data-section] .topbar>.section-heading{
  grid-row:1;width:100%;max-width:none;min-width:0;text-align:center
 }
 .app-header[data-section] .section-heading h1{
- margin:0 0 5px;text-shadow:0 2px 8px #080c149e;line-height:1.12
+ margin:0 0 4px;font-size:clamp(25px,2.4vw,32px);line-height:1.12;text-shadow:0 2px 8px #080c149e
 }
 .app-header[data-section] .section-heading .sub{
- margin:0;text-shadow:0 1px 5px #080c14a6
+ margin:0;font-size:12px;line-height:1.35;text-shadow:0 1px 5px #080c14a6
 }
 .app-header[data-section] .top-actions{
- grid-row:2;justify-content:center;align-items:center;flex-wrap:nowrap;min-height:42px;width:100%
+ grid-row:2;justify-content:center;align-items:center;flex-wrap:nowrap;min-height:40px;width:100%
 }
-.app-header[data-section] .section-art{width:var(--art-width);object-fit:cover}
+.app-header[data-section] .section-art{top:0;width:var(--art-width);height:100%;object-fit:cover}
 .app-header[data-section]::after{
  opacity:1;
  background:linear-gradient(90deg,#121820ef 0%,#121820ba 34%,#121820ad 57%,#1218203b 84%,#1218200a 100%),
@@ -925,19 +929,46 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
  .app-header[data-section] .month-control strong{min-width:105px;font-size:11px}
 }
 @media(max-width:850px){
- .app-header[data-section]{height:224px;min-height:224px}
- .app-header[data-section] .mobile-top{height:40px;flex:none;justify-content:flex-end;margin-bottom:8px}
- .app-header[data-section] .topbar{grid-template-rows:minmax(0,1fr) 40px}
- .app-header[data-section] .top-actions{min-height:40px}
+ .app-header[data-section]{
+  --art-width:min(54%,260px);display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:40px minmax(0,1fr);align-items:center;justify-content:stretch;
+  gap:5px 8px;height:138px;min-height:138px;padding:10px 14px;margin-bottom:13px
+ }
+ .app-header[data-section] .mobile-top{
+  grid-column:2;grid-row:1;justify-self:end;height:40px;justify-content:flex-end;margin:0
+ }
+ .app-header[data-section] .topbar{display:contents}
+ .app-header[data-section] .topbar>.section-heading{
+  grid-column:1/-1;grid-row:2;align-self:center;justify-self:center
+ }
+ .app-header[data-section] .top-actions{
+  grid-column:1;grid-row:1;justify-content:flex-start;justify-self:start;min-width:0;min-height:40px;width:100%;gap:5px
+ }
+ .app-header[data-section] .mobile-header-actions{gap:6px}
+ .app-header[data-section] .mobile-header-actions>.iconbtn{width:40px;height:40px;min-height:40px}
+ .app-header[data-section] .month-control{padding:2px 3px;gap:2px}
+ .app-header[data-section] .month-control strong{min-width:0;font-size:11px;white-space:nowrap}
+ .app-header[data-section] .month-control .iconbtn{width:32px;height:34px;min-height:34px}
+ .app-header[data-section] .section-heading h1{font-size:clamp(23px,5.9vw,29px)}
 }
 @media(max-width:570px){
- .app-header[data-section]{height:214px;min-height:214px}
- .app-header[data-section] .section-heading h1{font-size:clamp(23px,6.15vw,29px)}
+ .app-header[data-section]{
+  --art-width:min(56%,220px);height:132px;min-height:132px;padding:10px 12px
+ }
+ .app-header[data-section] .section-heading h1{font-size:clamp(22px,6.1vw,26px)}
  .app-header[data-section] .section-heading .sub{font-size:12px}
- .app-header[data-section] .month-control .iconbtn{height:32px;min-height:32px}
- .app-header[data-section] .section-art{top:35px;height:calc(100% - 35px)}
+ .app-header[data-section] .section-art{
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);
+  mask-image:linear-gradient(90deg,transparent,#000 38%);
+  -webkit-mask-composite:source-over;mask-composite:add
+ }
 }
 @media(max-width:360px){
+ .app-header[data-section]{padding-inline:10px;gap:5px 6px}
+ .app-header[data-section] .mobile-header-actions{gap:4px}
+ .app-header[data-section] .mobile-header-actions>.iconbtn{width:38px;height:38px;min-height:38px}
+ .app-header[data-section] .month-control strong{font-size:10px}
+ .app-header[data-section] .month-control .iconbtn{width:28px}
  .app-header[data-section] .section-heading h1{font-size:21px}
  .app-header[data-section] .section-heading .sub{font-size:11px}
 }
