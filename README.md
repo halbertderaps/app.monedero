@@ -1,6 +1,12 @@
-# MONEDERO — v0.8.2 DEV
+# MONEDERO — v0.8.3 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## 0.8.3 DEV — conceptos de nómina agrupados
+
+Los apuntes repetidos se muestran con el total y una flecha debajo. Pulsa el resumen para consultar el detalle. Las líneas con sufijo Retro y mes se suman al concepto de la misma clave. Los códigos de nómina diferentes se conservan por separado. Las cantidades negativas restan y los grupos que suman cero se mantienen.
+
+Esta vista se aplica al abrir registros guardados, al cargar el desglose de una nómina y al consultar el observatorio salarial. El detalle se mantiene en los datos originales. Los cambios de importe actualizan el total y los cambios de nombre se reagrupan al guardar y volver a abrir. El resumen de un grupo no se contabiliza como una partida adicional.
 
 ## 0.8.2 DEV — nóminas municipales de varias páginas
 
@@ -41,7 +47,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.8.2 DEV"
+git commit -m "MONEDERO v0.8.3 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```

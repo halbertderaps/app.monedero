@@ -1,5 +1,5 @@
-// RELEASE:082 — payroll summaries and conservative local PDF text parsing.
-import {cents,validDate,validMonth,savePayroll,payrollTotal,payrollDeductions,deductionCategory,deductionCategories,uid,hasUnknownPayrollDeductions,validPayrollAmount} from './core.mjs?v=082';
+// RELEASE:083 — payroll summaries and conservative local PDF text parsing.
+import {cents,validDate,validMonth,savePayroll,payrollTotal,payrollDeductions,deductionCategory,deductionCategories,uid,hasUnknownPayrollDeductions,validPayrollAmount} from './core.mjs?v=083';
 export const payrollKinds={ordinaria:'Ordinaria',extra:'Paga extra',mixta:'Ordinaria + extra',atrasos:'Atrasos',otra:'Otra',resumen:'Resumen mensual'};
 export const payrollShifts={practicas:'Prácticas',manana:'Mañana',tarde:'Tarde',noche:'Noche',otro:'Otro'};
 export const payrollSort=(a,b)=>b.period.localeCompare(a.period)||(b.date||'').localeCompare(a.date||'');
@@ -334,4 +334,23 @@ export function parseMadridPayroll(pages){
  if(irpf===null)warnings.push('No hay una línea de IRPF identificada; revisa si corresponde.');
  const extra=earnings.some(x=>/\bPAGA\s+EXTRA\b/i.test(x.name)),ordinary=earnings.some(x=>/(?:^0100\b|\bSUELDO\b)/i.test(x.name));
  return {format:'madrid',gross,net,deductions,irpf,period,date,kind:extra?(ordinary?'mixta':'extra'):'ordinaria',canApply,canReview,earnings,deductionLines,employerContributions,issues,warnings};
+}
+
+// Group for display only. Keep the code, the original rows and their signed cents.
+export function conceptLabel(name){
+ const full=tidy(name);
+ const stripped=full.replace(/(?:\s+[·–-])?\s+retro\.?\s+(?:0?[1-9]|1[0-2])[./-](?:19|20)\d{2}$/i,'').trim();
+ return stripped||full;
+}
+export function conceptGroups(lines){
+ const groups=new Map();
+ for(const [index,line] of lines.entries()){
+  const label=conceptLabel(line.name);
+  const key=label&&line.amount!=null?JSON.stringify([line.category||'',norm(label)]):index;
+  if(!groups.has(key))groups.set(key,{label,total:0,entries:[]});
+  const group=groups.get(key);
+  group.total+=line.amount??0;
+  group.entries.push({line,index});
+ }
+ return [...groups.values()];
 }

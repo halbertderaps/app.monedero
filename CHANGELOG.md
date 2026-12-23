@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 0.8.3 DEV — conceptos de nómina agrupados
+
+Los apuntes repetidos se muestran con el total y una flecha debajo. Pulsa el resumen para consultar el detalle. Las líneas con sufijo Retro y mes se suman al concepto de la misma clave. Los códigos de nómina diferentes se conservan por separado. Las cantidades negativas restan y los grupos que suman cero se mantienen.
+
+Esta vista se aplica al abrir registros guardados, al cargar el desglose de una nómina y al consultar el observatorio salarial. El detalle se mantiene en los datos originales. Los cambios de importe actualizan el total y los cambios de nombre se reagrupan al guardar y volver a abrir. El resumen de un grupo no se contabiliza como una partida adicional.
+
 ## 0.8.2 DEV — nóminas municipales de varias páginas
 
 Se suman las partidas de las hojas con cabecera compatible y resumen idéntico. El pie repetido se utiliza una sola vez. Las aportaciones empresariales se mantienen separadas aunque continúen en otra página. Se rechazan hojas duplicadas y discrepancias en la suma. Revisa que el PDF incluya todas las páginas, especialmente las que solo contienen aportaciones empresariales.
