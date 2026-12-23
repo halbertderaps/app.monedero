@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 0.8.1 DEV — Configuración e Inicio
+
+- Inicio con cinco movimientos por defecto, filtros de actividad y límites de cuentas personalizables.
+- Cuenta y categoría iniciales para nuevos gastos. Vista previa de la cuenta propuesta.
+- Configuración agrupada, espaciado compacto y animaciones reducidas. Caché 081 compatible con la instantánea anterior.
+
 ## 0.8.0 DEV — importación de nóminas
 - Lectura local de PDF digital, PDF escaneado, JPG, PNG y WebP. OCR en español integrado en la caché 080.
 - Clasificación editable por concepto, revisión de importes, bases y tipos de retención. Perfiles de emisor opcionales.

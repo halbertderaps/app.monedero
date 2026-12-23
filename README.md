@@ -1,6 +1,13 @@
-# MONEDERO — v0.8.0 DEV
+# MONEDERO — v0.8.1 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## Configuración · 0.8.1 DEV
+
+- Inicio recupera cinco movimientos del mes. Elige 3, 5, 8, 10 o 15, todos los tipos, solo gastos o solo ingresos. «Ver todos» abre el historial completo del mes. Puedes limitar el número de cuentas visibles o mostrarlas todas.
+- En Nuevos gastos se propone la cuenta del movimiento más reciente por fecha. A igualdad de fecha se utiliza el último en el orden de registro. Para traspasos se toma el origen y para pagos con débito se propone la cuenta asociada. El crédito figura como cuenta propia. No se asigna automáticamente una tarjeta de débito.
+- También puedes elegir el último gasto, la primera cuenta de la lista o una cuenta fija y una categoría inicial. Una cuenta indicada expresamente, una plantilla o una edición conservan sus propios valores. Si la cuenta fija desaparece se vuelve al último movimiento disponible.
+- Elige espaciado compacto en Inicio y reduce las animaciones en Apariencia. Las preferencias se guardan en la base local y se incluyen en las copias.
 
 ## Lector de nóminas · 0.8.0 DEV
 
@@ -30,7 +37,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.8.0 DEV"
+git commit -m "MONEDERO v0.8.1 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```

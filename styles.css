@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:080 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:081 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -675,3 +675,41 @@ dialog[open]{position:fixed;inset:auto;top:calc(var(--viewport-top,0px) + var(--
 .universal-editor [data-import-error]{color:var(--review);font-weight:600}
 .universal-editor [data-import-error]:empty{display:none}
 @media(max-width:520px){.reader-pair,.reader-totals{grid-template-columns:minmax(0,1fr)}.reader-item input,.reader-item select,.universal-editor input{font-size:16px}.universal-editor .button{min-height:44px}}
+
+/* Preferencias */
+.pref-page,.pref-grid{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.pref-page .panel{margin:0}
+.pref-panel h2,.pref-fold summary{display:flex;align-items:center;gap:12px}
+.pref-panel h2{margin:0 0 6px;font-size:17px;letter-spacing:-.03em}
+.pref-panel h2>span,.pref-fold summary>span,.pref-preview>.ico{display:grid;place-items:center;width:36px;height:36px;flex:none;color:var(--ink);background:var(--surface);border-radius:12px}
+.pref-panel h2 .ico,.pref-fold summary .ico{width:19px;height:19px}
+.pref-page .setting-row{gap:12px;min-height:60px}
+.pref-page .setting-row:last-child{padding-bottom:0}
+.pref-page .setting-row strong,.pref-fold summary strong,.pref-preview strong{font-size:14px;letter-spacing:-.012em}
+.pref-page small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:3px}
+.pref-page .setting-row label{min-width:0;text-align:left;overflow-wrap:anywhere}
+.pref-page .setting-row select{min-width:0;max-width:48%;width:auto;min-height:44px;padding-inline:10px;border:1px solid var(--line);border-radius:12px;background-color:var(--bg);color:var(--ink);font-weight:550;font-size:16px;text-overflow:ellipsis}
+.pref-page .pref-wide{align-items:stretch;flex-direction:column;gap:8px;border:0}
+.pref-page .pref-wide select{width:100%;max-width:100%}
+.pref-preview{background:var(--surface);display:flex;align-items:center;gap:10px;border-radius:12px;padding:10px 12px;overflow-wrap:anywhere}
+.pref-preview>.ico{padding:7px;background:var(--paper)}
+.pref-preview small{margin:0}
+.pref-tools.panel{padding-block:0}
+.pref-fold+.pref-fold{border-top:1px solid var(--line)}
+.pref-fold summary{list-style:none;padding:15px 0;cursor:pointer;min-height:68px}
+.pref-fold summary::-webkit-details-marker{display:none}
+.pref-fold summary>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.pref-fold summary>.ico{color:var(--muted);transition:transform .18s ease}
+.pref-fold[open] summary>.ico{transform:rotate(90deg)}
+.pref-fold summary:focus-visible{outline:2px solid var(--muted);outline-offset:2px}
+.pref-inside{padding:4px 0 18px}
+.pref-danger{padding:0 18px;border:1px solid var(--line);border-radius:var(--radius)}
+.pref-danger summary strong,.pref-danger summary>span{color:var(--danger)}
+.pref-page .button.small{min-height:42px}
+@media(min-width:1040px){.pref-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.pref-page,.pref-grid{gap:12px}.pref-page .panel{padding-inline:14px}.pref-page .setting-row{flex-wrap:wrap;gap:8px}.pref-page .setting-row>div,.pref-page .pref-choice label{flex:1 1 105px}.pref-page .pref-wide label{flex:auto}.pref-page .setting-row strong{font-size:13px}.pref-page .button.small{padding-inline:10px}.pref-page select{font-size:16px}}
+html[data-density="compact"] .home-layout{gap:8px}
+html[data-density="compact"] .home-layout :is(.panel,.metric){padding:12px}
+html[data-density="compact"] .home-layout .list-row{padding-block:7px;min-height:44px}
+html[data-density="compact"] .home-layout .panel-head{margin-bottom:6px}
+html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-motion="reduce"] *::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}

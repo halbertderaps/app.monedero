@@ -1,4 +1,4 @@
-export const VERSION='0.8.0 DEV';
+export const VERSION='0.8.1 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -463,6 +463,7 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  try{const expected=new Set();for(const g of s.sharedExpenses){validateSharedGroup(s,g,sharedSource(s,g));for(const id of [g.txId,...g.payments.map(p=>p.txId)]){if(expected.has(id))fail();expected.add(id)}}if(s.transactions.some(t=>isSharedTransaction(t)&&!expected.has(t.id)))fail()}catch{fail()}
  try{s.recurring.forEach(r=>validateRule(s,r));s.templates.forEach(t=>validateTemplate(s,t))}catch{fail()}
  s.settings.homeLayout=normalizeHomeLayout(s.settings.homeLayout);
+ if(s.settings.preferences!==undefined)s.settings.preferences=preferences(s);
  if(s.closed.some(m=>!validMonth(m))||!['light','dark','system'].includes(s.settings.theme))fail();
  if(s.settings.pin&&(!/^[a-f0-9]{32}$/.test(s.settings.pin.salt)||!/^[a-f0-9]{64}$/.test(s.settings.pin.hash)))fail();
  // A conservative bound keeps every balance and reported aggregate in exact integer cents.
@@ -483,4 +484,29 @@ export function demo(){const s=empty(),m=monthNow(),prev=shiftMonth(m,-1),d=n=>m
  s.templates=[{id:'tpl1',type:'expense',description:'Compra semanal',account:'bank',to:'',category:'Alimentación',amount:0,card:'debit',notes:''},{id:'tpl2',type:'transfer',description:'Aportación de ahorro',account:'bank',to:'save',category:'',amount:130000,card:'',notes:''}];
  s.pending=[{id:'pe1',description:'Juicios',date:d(5),amount:19000,payments:[],notes:'Ejemplo'}];
  return s;
+}
+
+// Presentation preferences are optional in backups from earlier releases.
+export function preferences(s){
+ const p=s.settings.preferences||{};
+ const choose=(key,choices,fallback)=>choices.includes(p[key])?p[key]:fallback;
+ const source=typeof p.source==='string'&&p.source.startsWith('id:')&&accountList(s).some(a=>a.id===p.source.slice(3))
+  ?p.source:choose('source',['last','expense','first'],'last');
+ return {source,recent:choose('recent',[3,5,8,10,15],5),activity:choose('activity',['all','expense','income'],'all'),
+  accounts:choose('accounts',[3,5,8,10,0],5),density:choose('density',['normal','compact'],'normal'),
+  motion:choose('motion',['system','reduce'],'system'),category:s.categories.includes(p.category)?p.category:(s.categories.includes('Otros')?'Otros':s.categories[0])};
+}
+export function expenseAccount(s){
+ const {source}=preferences(s),list=accountList(s);
+ if(source.startsWith('id:'))return source.slice(3);
+ if(source!=='first'){
+  const ids=new Set(list.map(a=>a.id));
+  let last;
+  for(const t of s.transactions){
+   if(source==='expense'&&t.type!=='expense')continue;
+   if(ids.has(t.account)&&(!last||t.date>=last.date))last=t;
+  }
+  if(last)return last.account;
+ }
+ return list[0]?.id||'';
 }
