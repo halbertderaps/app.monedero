@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 0.8.8 DEV — cabeceras minimalistas
+
+- Se retiran el nombre y subtítulo de la marca en la navegación y el distintivo visible de versión. Se conserva el acceso a Inicio mediante el icono.
+- La versión se mantiene en Configuración → Acerca de MONEDERO y en los mecanismos internos de actualización offline.
+- Se preservan las ilustraciones, tamaños de cabecera y acabados de la versión anterior.
+
 ## 0.8.7 DEV — corrección visual
 
 - Se recuperan las siete cabeceras originales de 0.8.5 y se mantiene el edificio bancario de Inicio de 0.8.6.

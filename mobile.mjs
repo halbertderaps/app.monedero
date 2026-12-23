@@ -1,4 +1,4 @@
-// RELEASE:087
+// RELEASE:088
 // Mobile interaction helpers. No financial operation is triggered by a gesture.
 export function classifySwipe({dx,dy,elapsed,zone,atEdge=false}){
  if(!Number.isFinite(dx)||!Number.isFinite(dy)||elapsed>1100||elapsed<0)return null;

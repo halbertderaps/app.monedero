@@ -1,4 +1,4 @@
-// RELEASE:087
+// RELEASE:088
 const DB='monedero-local-v1';
 let connection;
 function open(){

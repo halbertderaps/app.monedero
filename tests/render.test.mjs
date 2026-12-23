@@ -9,7 +9,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  const modalForm={elements:inputs,dataset:{},submission:{},querySelector(q){return q==='[type=submit]'?submitButton:fieldMock},querySelectorAll(q){return q==='#earnings .salary-row'?salaryRows:[]},addEventListener(type,fn){modalEvents[type]=fn}};
  const NativeFormData=globalThis.FormData;globalThis.FormData=class{constructor(f){this.data=Object.entries(f.submission||{})}[Symbol.iterator](){return this.data[Symbol.iterator]()}};
  const submit=async data=>{modalForm.submission=data;meta.textContent='';await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,false,meta.textContent||'El formulario debe cerrarse al guardar')};
- const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'087'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
+ const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'088'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
  const body={style:{setProperty(k,v){styles.set(k,v)},removeProperty(k){styles.delete(k)}}};
  globalThis.document={querySelector(q){return q==='#app'?app:q==='#toast'?toast:q==='#modal'?dialog:q==='#modal-form'?modalForm:meta},querySelectorAll(){return[]},documentElement:root,body,addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
  globalThis.window={scrollY:240,addEventListener(){},scrollTo(o){restored.push(o.top)},confirm:()=>true};
@@ -98,10 +98,20 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  await ui.handle('home-step:expense:1');assert.ok(app.innerHTML.indexOf('data-home-card="wealth"')<app.innerHTML.indexOf('data-home-card="expense"'));
  await ui.handle('home-custom');await submit(Object.fromEntries(['wealth','income','expense','saving','rate','scheduled','templates','flow','distribution','accounts','goals','recent','pending'].map(id=>['home-'+id,'on'])));
  assert.match(app.innerHTML,/Modo demostración/);
- for(const [page,text] of [['transactions','Historial de movimientos'],['accounts','Tarjeta crédito'],['budgets','Presupuestos de'],['goals','Entrada de vivienda'],['payroll','Historial de nóminas'],['analytics','Resumen mensual'],['settings','Copias de seguridad']]){
+ for(const [page,text] of [['home','Patrimonio'],['transactions','Historial de movimientos'],['accounts','Tarjeta crédito'],['budgets','Presupuestos de'],['goals','Entrada de vivienda'],['payroll','Historial de nóminas'],['analytics','Resumen mensual'],['settings','Copias de seguridad']]){
   await ui.handle('nav:'+page);assert.ok(app.innerHTML.includes(text),page);
   assert.ok(app.innerHTML.includes('src="./assets/headers/'+page+'.webp"'),page);
   assert.equal(app.innerHTML.match(/class="section-art"/g)?.length,1);
+  const header=app.innerHTML.match(/<header class="app-header[^]*?<\/header>/)?.[0];
+  const sidebar=app.innerHTML.match(/<aside class="sidebar"[^]*?<\/aside>/)?.[0];
+  assert.ok(header&&sidebar,page);
+  for(const area of [header,sidebar]){
+   assert.doesNotMatch(area,/MONEDERO|Finanzas personales|release-mark|class="version"|v0\.8\.8/);
+  }
+  assert.match(header,/aria-label="Ir al inicio"/);
+  assert.match(header,/header-settings mobile-settings/);
+  assert.match(sidebar,/aria-label="Ir al inicio"/);
+  if(page==='settings')assert.match(app.innerHTML,/0\.8\.8 DEV · Datos locales/);
  }
  await ui.handle('move-tab:recurring');assert.match(app.innerHTML,/Movimientos programados/);assert.match(app.innerHTML,/Aportación mensual a vivienda/);
  assert.equal((app.innerHTML.match(/class="schedule-actions rule-card-actions"/g)||[]).length,2);
@@ -123,7 +133,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  await ui.handle('nav:payroll');assert.match(app.innerHTML,/mobile-payroll/);assert.match(app.innerHTML,/Ingresar líquido/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Ingresar líquido de nómina/);await submit({account:'bank',date:(await import('../core.mjs')).today()});assert.match(app.innerHTML,/Cambiar cuenta/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Cambiar cuenta de ingreso/);await submit({account:'save',date:(await import('../core.mjs')).today()});await ui.handle('pay-tab:pending');assert.match(app.innerHTML,/Juicios/);await ui.handle('pay-tab:year');assert.match(app.innerHTML,/Desglose de conceptos/);assert.match(app.innerHTML,/Retenciones y cotizaciones/);assert.match(app.innerHTML,/Observatorio salarial/);assert.equal((app.innerHTML.match(/data-action="pay-month:/g)||[]).length,12);
  // Exercise actual form submit handlers against the isolated fictitious ledger.
  const C=await import('../core.mjs');const date=C.today();
- await ui.handle('nav:accounts');assert.match(app.innerHTML,/v0\.8\.7/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);assert.match(app.innerHTML,/class="account-brand-mark/);assert.match(app.innerHTML,/class="spark-line"/);await ui.handle('hide');assert.match(app.innerHTML,/Oculto por privacidad/);assert.doesNotMatch(app.innerHTML,/class="spark-line"/);await ui.handle('hide');await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');assert.match(dialog.innerHTML,/name="brandMode"/);assert.match(dialog.innerHTML,/name="logoFile"/);await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
+ await ui.handle('nav:accounts');assert.doesNotMatch(app.innerHTML,/v0\.8\.8/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);assert.match(app.innerHTML,/class="account-brand-mark/);assert.match(app.innerHTML,/class="spark-line"/);await ui.handle('hide');assert.match(app.innerHTML,/Oculto por privacidad/);assert.doesNotMatch(app.innerHTML,/class="spark-line"/);await ui.handle('hide');await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');assert.match(dialog.innerHTML,/name="brandMode"/);assert.match(dialog.innerHTML,/name="logoFile"/);await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
  const preview={innerHTML:''},bankLabel={querySelector:()=>meta},gridStyle={style:{setProperty(){}}};
  const originalQuery=modalForm.querySelector;
  modalForm.querySelector=q=>q==='[data-card-preview]'?preview:q==='.match-bank'?bankLabel:q==='.finish-grid'?gridStyle:originalQuery(q);
