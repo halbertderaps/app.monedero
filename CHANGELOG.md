@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 0.8.9 DEV — títulos centrados
+
+- Eliminado el icono de marca en las cabeceras y en la barra lateral; Inicio sigue disponible desde la navegación habitual.
+- Títulos y subtítulos de los ocho apartados centrados horizontalmente, con las acciones y el selector de periodo en una fila independiente. El espacio se conserva en las secciones sin selector.
+- Degradado revisado para mantener el contraste del texto sobre las fotografías. Se conservan las imágenes, los acabados y las alturas de cabecera de la versión anterior.
+
 ## 0.8.8 DEV — cabeceras minimalistas
 
 - Se retiran el nombre y subtítulo de la marca en la navegación y el distintivo visible de versión. Se conserva el acceso a Inicio mediante el icono.
