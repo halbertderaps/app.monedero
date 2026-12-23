@@ -1,6 +1,12 @@
-# MONEDERO — v0.8.4 DEV
+# MONEDERO — v0.8.5 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## 0.8.5 DEV — diseño de tarjetas
+
+En Cuentas y tarjetas, edita una tarjeta o crea una nueva. Elige Grafito, Titanio, Champán, Zafiro, Esmeralda, Carbono o Color propio. La vista previa muestra el diseño antes de guardar. Las tarjetas anteriores conservan su color. Las nuevas empiezan en Grafito.
+
+La casilla opcional aplica el acabado una sola vez a las demás tarjetas existentes de la misma entidad. Se compara el campo de entidad de las cuentas de cargo, ignorando mayúsculas y espacios adicionales. Si está vacío o no hay coincidencias, la casilla queda oculta. Color propio también copia el color. Los seis fondos están disponibles sin conexión tras la actualización de la PWA.
 
 ## 0.8.4 DEV — cabeceras de sección
 
@@ -51,7 +57,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.8.4 DEV"
+git commit -m "MONEDERO v0.8.5 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```

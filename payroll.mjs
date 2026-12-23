@@ -1,5 +1,5 @@
-// RELEASE:084 — payroll summaries and conservative local PDF text parsing.
-import {cents,validDate,validMonth,savePayroll,payrollTotal,payrollDeductions,deductionCategory,deductionCategories,uid,hasUnknownPayrollDeductions,validPayrollAmount} from './core.mjs?v=084';
+// RELEASE:085 — payroll summaries and conservative local PDF text parsing.
+import {cents,validDate,validMonth,savePayroll,payrollTotal,payrollDeductions,deductionCategory,deductionCategories,uid,hasUnknownPayrollDeductions,validPayrollAmount} from './core.mjs?v=085';
 export const payrollKinds={ordinaria:'Ordinaria',extra:'Paga extra',mixta:'Ordinaria + extra',atrasos:'Atrasos',otra:'Otra',resumen:'Resumen mensual'};
 export const payrollShifts={practicas:'Prácticas',manana:'Mañana',tarde:'Tarde',noche:'Noche',otro:'Otro'};
 export const payrollSort=(a,b)=>b.period.localeCompare(a.period)||(b.date||'').localeCompare(a.date||'');

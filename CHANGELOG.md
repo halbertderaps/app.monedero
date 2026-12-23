@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## 0.8.5 DEV — diseño de tarjetas
+
+En Cuentas y tarjetas, edita una tarjeta o crea una nueva. Elige Grafito, Titanio, Champán, Zafiro, Esmeralda, Carbono o Color propio. La vista previa muestra el diseño antes de guardar. Las tarjetas anteriores conservan su color. Las nuevas empiezan en Grafito.
+
+La casilla opcional aplica el acabado una sola vez a las demás tarjetas existentes de la misma entidad. Se compara el campo de entidad de las cuentas de cargo, ignorando mayúsculas y espacios adicionales. Si está vacío o no hay coincidencias, la casilla queda oculta. Color propio también copia el color. Los seis fondos están disponibles sin conexión tras la actualización de la PWA.
+
 ## 0.8.4 DEV — cabeceras de sección
 
 Las ocho pantallas principales tienen imágenes WebP propias sobre el fondo grafito. En móvil la fotografía ocupa la zona derecha bajo la barra de controles. Las imágenes se sirven desde la propia aplicación y se guardan en la caché 084. Los datos financieros y las preferencias existentes se conservan.

@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:084 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:085 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -800,3 +800,55 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
  .app-header[data-section] .release-mark{padding:3px;font-size:9px}
  .app-header[data-section] .topbar h1{font-size:21px}
 }
+
+/* Acabados locales. Una misma superficie en el editor, la cartera y el detalle. */
+[data-finish="graphite"]{--material:url("./assets/cards/graphite.webp")}
+[data-finish="titanium"]{--material:url("./assets/cards/titanium.webp")}
+[data-finish="gold"]{--material:url("./assets/cards/gold.webp")}
+[data-finish="sapphire"]{--material:url("./assets/cards/sapphire.webp")}
+[data-finish="emerald"]{--material:url("./assets/cards/emerald.webp")}
+[data-finish="carbon"]{--material:url("./assets/cards/carbon.webp")}
+[data-finish="custom"]{--material:linear-gradient(125deg,var(--card-color,var(--detail-accent,#58677b)),#171d26 120%)}
+.payment-tile{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:21px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.payment-info{padding:14px;display:grid;gap:10px;flex:1;align-content:space-between}
+.payment-info .actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;align-self:end}
+.payment-info .actions .button{min-height:42px}
+.payment-info .actions .small{flex:1;padding-inline:8px;font-size:12px}
+.payment-info .progress{height:5px;margin:0}
+.payment-usage,.payment-free{font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.payment-free strong{color:var(--ink);font-size:15px}
+.card-surface,.account-detail-hero[data-finish]{
+ background:linear-gradient(100deg,#080e18a8 0%,#080d163a 59%,#06090f08),linear-gradient(0deg,#060910b8,transparent 58%),var(--material) center/cover no-repeat,#252b33;
+ color:#fdfdfd;text-shadow:0 1px 5px #0009
+}
+.account-detail-hero[data-finish]{background:linear-gradient(98deg,#070c16db,#090f1977),var(--material) center/cover no-repeat,#222831}
+.account-detail-hero[data-finish]::after{display:none}
+.account-detail-hero[data-finish] .button{text-shadow:none}
+.card-surface{width:100%;min-height:184px;aspect-ratio:1.75;height:auto;border-radius:19px;padding:clamp(16px,4.7vw,23px);display:flex;flex-direction:column;justify-content:space-between;gap:9px;box-shadow:inset 0 1px 1px #ffffff42,inset 0 0 0 1px #ffffff18,0 6px 16px #0e162019;flex:none}
+.card-brand{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.card-brand strong{letter-spacing:-.025em;font-size:17px;font-weight:650;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.card-brand span{font-size:10px;letter-spacing:.11em;text-transform:uppercase;font-weight:650;border-radius:20px;padding:5px 9px;border:1px solid #ffffff47;background:#10141ca8;color:#fff;white-space:nowrap}
+.card-emv{height:27px;width:36px;border-radius:7px;position:relative;overflow:hidden;background:linear-gradient(120deg,#bb9357,#fcecc0 48%,#b99051 90%);border:1px solid #ead8a8;box-shadow:0 2px 6px #0004}
+.card-emv:before,.card-emv:after{content:"";position:absolute;inset:30% 0;border-block:1px solid #47361999}
+.card-emv:after{inset:0 30%;border-block:0;border-inline:1px solid #47361999}
+.card-emv i{position:absolute;inset:19% 23%;border:1px solid #705529cf;background:linear-gradient(135deg,#d9af66,#f9e9bd);border-radius:5px;z-index:1}
+.card-digits{font-size:19px;letter-spacing:.15em;font-variant-numeric:tabular-nums;line-height:1.2}
+.card-digits b{font-weight:550;letter-spacing:.09em}
+.card-issuer{font-size:12px;line-height:1.4;font-weight:550;overflow-wrap:anywhere}
+.card-design{display:grid;gap:13px;min-width:0}
+.card-design [data-card-preview]{width:min(100%,360px);margin-inline:auto}
+.finish-set{border:0;min-width:0;padding:0;margin:0}
+.finish-set legend{font-size:13px;font-weight:650;padding:0;margin:0 0 8px}
+.finish-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}
+.finish-grid label{position:relative;display:grid;gap:5px;cursor:pointer;font-size:11px;text-align:center;line-height:1.2;color:var(--muted);align-content:start}
+.finish-grid input[type=radio]{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.finish-sample{height:42px;display:grid;place-items:center;border-radius:9px;background:var(--material) center/cover;box-shadow:inset 0 0 0 1px #8080803d}
+.finish-sample .ico{visibility:hidden;border-radius:50%;background:#fff;color:#161b22;padding:3px;width:21px;height:21px;box-shadow:0 2px 6px #0004}
+.finish-grid input:checked+.finish-sample .ico{visibility:visible}
+.finish-grid input:checked+.finish-sample{outline:2px solid var(--ink);outline-offset:2px}
+.finish-grid input:checked~span:last-child{font-weight:700;color:var(--ink)}
+.finish-grid input:focus-visible+.finish-sample{outline:3px solid #789ecc;outline-offset:2px}
+.match-bank:not([hidden]){display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;line-height:1.4;overflow-wrap:anywhere;cursor:pointer}
+.match-bank input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.card-design [hidden]{display:none!important}
+@media(max-width:365px){.finish-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card-brand strong{font-size:15px}.payment-info{padding:11px}}
