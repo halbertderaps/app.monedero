@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 0.8.6 DEV — identidad bancaria y alta definición
+
+- Reconocimiento de entidades, colores y distintivos; edición de imagen local y color.
+- Gráficas de evolución referenciadas a movimientos reales y privacidad de importes.
+- Aumento de calidad y resolución de cabeceras y acabados.
+- Actualización coherente de recursos y módulos de la PWA.
+
 ## 0.8.5 DEV — diseño de tarjetas
 
 En Cuentas y tarjetas, edita una tarjeta o crea una nueva. Elige Grafito, Titanio, Champán, Zafiro, Esmeralda, Carbono o Color propio. La vista previa muestra el diseño antes de guardar. Las tarjetas anteriores conservan su color. Las nuevas empiezan en Grafito.

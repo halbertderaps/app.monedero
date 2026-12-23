@@ -1,6 +1,6 @@
-// RELEASE:085
-import {cents,validMonth,validPayrollAmount} from './core.mjs?v=085';
-import {parsePayrollText,parseMadridPayroll} from './payroll.mjs?v=085';
+// RELEASE:086
+import {cents,validMonth,validPayrollAmount} from './core.mjs?v=086';
+import {parsePayrollText,parseMadridPayroll} from './payroll.mjs?v=086';
 export const roles={pending:'Por clasificar',earn:'Devengo',irpf:'IRPF',social:'Seguridad Social',other:'Otra deducción',unknown:'Retención sin desglose',employer:'Aportación empresa',baseSS:'Base de cotización',baseTax:'Base de IRPF',skip:'Excluir'};
 export const normalize=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const amounts=/(?:^|[^\d.,/])([+(−–-]?\s*(?:\d{1,3}(?:[.\u00a0 ]\d{3})+|\d+)[,.]\d{2}\)?-?)(?![\d.,/])/g;

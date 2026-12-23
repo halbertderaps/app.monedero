@@ -1,0 +1,4 @@
+Bank identity marks: CaixaBank, Revolut and N26.
+Source: Simple Icons (https://github.com/simple-icons/simple-icons), icons/caixabank.svg, icons/revolut.svg, icons/n26.svg, converted to PNG. Simple Icons releases its artwork under CC0-1.0; individual marks may be subject to trademark rights. Logos are used only to identify the user's accounts, without endorsement or affiliation. Other entities are identified by their names, initials and indicative colours.
+
+Additional brand marks: Santander, BBVA, ING, MyInvestor, Openbank, Sabadell, Bankinter, Unicaja, ABANCA, Ibercaja, Kutxabank and Cajamar, from the public davidpru/bancos-logos repository (https://github.com/davidpru/bancos-logos/tree/main/logos), as sourced by that project from bank websites or Wikimedia Commons, rasterised to PNG. All trademarks remain those of their respective owners; display is strictly for bank identification.

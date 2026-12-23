@@ -1,4 +1,4 @@
-export const VERSION='0.8.5 DEV';
+export const VERSION='0.8.6 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -105,6 +105,46 @@ export function balance(s,id,until=today()){
  if(t.account===id)n+=(t.type==='expense'||t.type==='transfer')?-t.amount:t.amount;
  if(t.type==='transfer'&&t.to===id)n+=t.amount;}
  return n;
+}
+// Local financial identity. Name matching uses exact, accent-insensitive aliases.
+export const bankIdentities = Object.freeze([
+ {name:'Santander',key:'santander',color:'#E52629',initials:'S',logo:'santander',aliases:['santander','banco santander','santander espana','banco santander sa','banco santander s a']},
+ {name:'BBVA',key:'bbva',color:'#1675BC',initials:'BBVA',logo:'bbva',aliases:['bbva','banco bbva','banco bilbao vizcaya argentaria']},
+ {name:'CaixaBank',key:'caixabank',color:'#007EAE',initials:'CB',logo:'caixabank',aliases:['caixabank','la caixa','caixa bank','caixabank sa']},
+ {name:'MyInvestor',key:'myinvestor',color:'#6555CF',initials:'MI',logo:'myinvestor',aliases:['myinvestor','my investor','myinvestor banco','myinvestor banco sa']},
+ {name:'ING',key:'ing',color:'#E86B12',initials:'ING',logo:'ing',aliases:['ing','ing direct','banco ing','ing bank']},
+ {name:'Openbank',key:'openbank',color:'#DA1B45',initials:'OB',logo:'openbank',aliases:['openbank','open bank','openbank sa']},
+ {name:'Sabadell',key:'sabadell',color:'#137CB5',initials:'BS',logo:'sabadell',aliases:['sabadell','banco sabadell','banco de sabadell']},
+ {name:'Bankinter',key:'bankinter',color:'#E56C18',initials:'BK',logo:'bankinter',aliases:['bankinter','bankinter sa']},
+ {name:'Unicaja',key:'unicaja',color:'#177B58',initials:'U',logo:'unicaja',aliases:['unicaja','unicaja banco','unicaja banco sa']},
+ {name:'Revolut',key:'revolut',color:'#7774B0',initials:'R',logo:'revolut',aliases:['revolut','revolut bank','revolut bank uab']},
+ {name:'N26',key:'n26',color:'#287F78',initials:'N26',logo:'n26',aliases:['n26','n26 bank','n26 bank se']},
+ {name:'Trade Republic',key:'traderepublic',color:'#777C87',initials:'TR',aliases:['trade republic','traderepublic','trade republic bank']},
+ {name:'ABANCA',key:'abanca',color:'#1671B8',initials:'AB',logo:'abanca',aliases:['abanca','abanca corporacion bancaria']},
+ {name:'Ibercaja',key:'ibercaja',color:'#1778B0',initials:'IC',logo:'ibercaja',aliases:['ibercaja','ibercaja banco']},
+ {name:'Kutxabank',key:'kutxabank',color:'#D83946',initials:'K',logo:'kutxabank',aliases:['kutxabank','kutxa bank']},
+ {name:'Cajamar',key:'cajamar',color:'#157B82',initials:'CJ',logo:'cajamar',aliases:['cajamar','caja mar','cajamar caja rural']},
+ {name:'inbestMe',key:'inbestme',color:'#228477',initials:'IM',aliases:['inbestme','inbest me']},
+ {name:'Indexa Capital',key:'indexacapital',color:'#56759B',initials:'IC',aliases:['indexa','indexa capital']}
+]);
+function bankKey(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+export const validAccountLogo=logo=>logo===undefined||logo===null||typeof logo==='string'&&logo.length<=400000&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(logo);
+export function accountIdentity(a={}){
+ const b=bankIdentities.find(x=>x.aliases.includes(bankKey(a.institution))||(!bankKey(a.institution)&&x.aliases.includes(bankKey(a.name))));
+ const custom=a.brandMode==='custom',color=typeof a.color==='string'&&/^#[a-f0-9]{6}$/i.test(a.color)?a.color:'#58677b';
+ return {name:b?.name||String(a.institution||''), color:!custom&&b?b.color:color,initials:b?.initials||'', logo:validAccountLogo(a.logo)&&a.logo?a.logo:!custom&&b?.logo?'./assets/banks/'+b.logo+'.png':'', key:b?.key||'', custom};
+}
+// End-of-day balance in integer cents. Opening precedes all registered movements.
+export function accountBalanceSeries(s,id,days=30,until=today()){
+ if(!Number.isInteger(days)||days<2||days>366||!validDate(until))throw Error('Periodo de saldo no válido.');
+ const a=accountList(s).find(x=>x.id===id);if(!a)return [];
+ const from=plusDays(until,1-days),deltas=new Map();let opening=a.opening;
+ for(const t of s.transactions){if(t.date>until)continue;let delta=0;
+  if(t.account===id)delta+=(t.type==='expense'||t.type==='transfer')?-t.amount:t.amount;
+  if(t.type==='transfer'&&t.to===id)delta+=t.amount;
+  if(t.date<from)opening+=delta;else deltas.set(t.date,(deltas.get(t.date)||0)+delta);
+ }
+ return Array.from({length:days},(_,i)=>{const date=plusDays(from,i);opening+=deltas.get(date)||0;return {date,balance:opening}});
 }
 export function nextChargeDate(day,from=today()){
  if(!Number.isInteger(day)||day<1||day>31||!validDate(from))return null;
@@ -403,6 +443,7 @@ export function deleteSharedExpense(s,id){
 export function removeTx(s,id){const t=s.transactions.find(x=>x.id===id);if(t?.origin==='payroll'||t?.origin==='pending')throw Error('Modifica el registro desde Nóminas para mantener la coherencia.');if(isSharedTransaction(t))throw Error('Modifica el registro desde Gastos compartidos para conservar sus vínculos.');if(t?.origin==='recurring'){const r=s.recurring.find(x=>x.id===t.originId);if(r)r.skipped=[...new Set([...(r.skipped||[]),t.date])]}s.transactions=s.transactions.filter(x=>x.id!==id)}
 export function saveAccount(s,account,{current=null,date=today()}={}){
  if(!Object.hasOwn(types,account.type)||account.type==='credit'||!Number.isSafeInteger(account.opening)||!account.name?.trim())throw Error('Revisa el tipo, nombre y saldo inicial.');
+ if(!validAccountLogo(account.logo)||(account.brandMode!==undefined&&!['auto','custom'].includes(account.brandMode)))throw Error('Identidad visual no válida.');
  const old=s.accounts.find(a=>a.id===account.id);
  if((s.sharedExpenses||[]).some(g=>g.payments.some(p=>p.account===account.id))&&!['bank','cash','savings','investment'].includes(account.type))throw Error('Esta cuenta recibe reembolsos de gastos compartidos. Conserva un tipo de cuenta compatible.');
  if(s.cards.some(c=>c.account===account.id)&&!['bank','cash','savings'].includes(account.type))throw Error('Esta cuenta tiene tarjetas asociadas. Mantén un tipo compatible (bancaria, ahorro o efectivo), o desvincula primero las tarjetas.');
@@ -441,7 +482,7 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  }
  if(!Array.isArray(s.sharedExpenses)||!Array.isArray(s.contacts)||!unique(s.sharedExpenses)||!unique(s.contacts)||s.contacts.some(c=>typeof c.name!=='string'||!c.name.trim()||c.name.length>80)||new Set(s.contacts.map(c=>c.name.trim().toLocaleLowerCase('es'))).size!==s.contacts.length)fail();
  const integer=(n)=>Number.isSafeInteger(n),positive=n=>integer(n)&&n>0, name=x=>typeof x==='string'&&x.trim().length>0;
- if(s.accounts.some(a=>!name(a.name)||!Object.hasOwn(types,a.type)||a.type==='credit'||!integer(a.opening)||(a.favorite!==undefined&&typeof a.favorite!=='boolean')))fail();
+ if(s.accounts.some(a=>!name(a.name)||!Object.hasOwn(types,a.type)||a.type==='credit'||!integer(a.opening)||(a.favorite!==undefined&&typeof a.favorite!=='boolean')||!validAccountLogo(a.logo)||(a.brandMode!==undefined&&!['auto','custom'].includes(a.brandMode))))fail();
  if(s.cards.some(c=>!name(c.name)||!['credit','debit'].includes(c.type)||!s.accounts.some(a=>a.id===c.account&&['bank','cash','savings'].includes(a.type))||(c.type==='credit'&&(!positive(c.limit)||!integer(c.debt)||c.debt<0||(c.chargeDay!==undefined&&c.chargeDay!==null&&(!Number.isInteger(c.chargeDay)||c.chargeDay<1||c.chargeDay>31))))))fail();
  try{s.transactions.forEach(t=>validateTx(s,t))}catch{fail()}
  const has=id=>accountList(s).some(a=>a.id===id);

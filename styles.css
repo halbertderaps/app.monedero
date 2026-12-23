@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:085 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:086 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -852,3 +852,42 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .match-bank input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}
 .card-design [hidden]{display:none!important}
 @media(max-width:365px){.finish-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card-brand strong{font-size:15px}.payment-info{padding:11px}}
+
+/* Account identities · 0.8.6 DEV */
+.account-branded{position:relative;overflow:hidden;border-top:3px solid var(--account-brand);padding:19px 20px 17px}
+.account-branded .head{gap:12px}
+.account-brand-mark{width:50px;height:50px;flex:none;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:var(--account-brand);background:var(--paper);background:color-mix(in srgb,var(--account-brand) 12%,var(--surface,#fff));border:1px solid color-mix(in srgb,var(--account-brand) 30%,transparent);font-weight:820}
+.account-brand-mark:has(img){background:#f8fafc;padding:9px}
+.account-brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.account-brand-mark .ico{width:24px;height:24px}
+.account-brand-initials{font-size:clamp(13px,3vw,16px);letter-spacing:-.05em;line-height:1}
+[data-theme="dark"] .account-brand-mark:not(:has(img)){background:color-mix(in srgb,var(--account-brand) 16%,#20252f);color:color-mix(in srgb,var(--account-brand) 65%,white)}
+.compact-brand-mark{width:40px;height:40px;border-radius:11px}
+.compact-brand-mark:has(img){padding:7px}
+.compact-brand-mark .ico{width:20px;height:20px}
+.compact-brand-mark .account-brand-initials{font-size:12px}
+.account-balance-label{font-size:11px;letter-spacing:.015em;color:var(--muted);margin:22px 0 4px;font-weight:650}
+.account-branded .amount{margin:0 0 10px}
+.account-spark{margin:16px 0 5px;padding:12px 12px 9px;border-radius:14px;border:1px solid color-mix(in srgb,var(--account-brand) 15%,var(--line));background:color-mix(in srgb,var(--account-brand) 4%,var(--paper))}
+.account-spark-label,.account-spark-dates{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+.account-spark-label strong{font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap;letter-spacing:-.025em}
+.account-spark svg{display:block;width:100%;height:54px;margin:5px 0 3px;overflow:visible}
+.spark-area{fill:var(--account-brand);opacity:.11}
+.spark-line{fill:none;stroke:var(--account-brand);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.spark-point{fill:var(--account-brand);stroke:var(--paper);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.account-spark-private{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.account-detail-spark{padding:0 12px;margin:0 0 15px}
+.account-detail-spark .account-spark{border:0;background:transparent;margin:0;padding:13px 10px}
+.account-detail-spark .account-spark svg{height:78px}
+.detail-brand-mark{background:#ffffffed;color:var(--account-brand);width:56px;height:56px}
+.account-logo-choice{display:flex;align-items:center;gap:10px;font-size:13px}
+.account-logo-choice input[type=checkbox]{width:20px;height:20px;flex:none}
+.app-header[data-section="home"]{--art-width:62%}
+.app-header[data-section="home"] .section-art{object-position:72% 45%}
+@media(max-width:570px){.account-branded{padding:16px}.account-branded .head{gap:9px}.account-brand-mark{width:46px;height:46px}.compact-brand-mark{width:38px;height:38px}.account-branded .account-head-actions .button{width:35px;min-width:35px}.account-detail-spark .account-spark svg{height:68px}.app-header[data-section="home"] .section-art{object-position:74% 48%}}
+
+.account-brand-mark.wordmark{width:76px;padding:5px}
+.account-brand-mark.wordmark img{object-fit:contain}
+.compact-brand-mark.wordmark{width:60px;padding:4px}
+.detail-brand-mark.wordmark{width:88px;padding:6px}
+@media(max-width:570px){.account-brand-mark.wordmark{width:69px;padding:5px}.compact-brand-mark.wordmark{width:54px;padding:4px}.detail-brand-mark.wordmark{width:83px}}
