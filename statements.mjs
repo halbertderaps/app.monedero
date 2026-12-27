@@ -1,5 +1,5 @@
-// RELEASE:090
-import * as C from './core.mjs?v=090';
+// RELEASE:091
+import * as C from './core.mjs?v=091';
 export const normalizeConcept=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const dayDiff=(a,b)=>Math.abs(Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000;
 export function impact(t,id){if(t.account===id)return t.type==='expense'||t.type==='transfer'?-t.amount:t.amount;if(t.type==='transfer'&&t.to===id)return t.amount;return 0}
@@ -179,3 +179,13 @@ function reverseStatementDraft(s,id){
 // Commit and reverse are atomic even when invoked outside the UI's transactional save.
 export function commitStatement(s,account,report,selections){const draft=structuredClone(s),batch=commitStatementDraft(draft,account,report,selections);C.validateState(draft);Object.assign(s,draft);return s.statementImports.find(b=>b.id===batch.id)}
 export function reverseStatement(s,id){const draft=structuredClone(s),result=reverseStatementDraft(draft,id);C.validateState(draft);Object.assign(s,draft);return result}
+
+// Net movement of the filtered balances, including adjustments and reimbursements.
+export function dailyTotals(rows,account=''){
+ const totals=new Map();
+ for(const t of rows){
+  const delta=t.type==='transfer'?(account?impact(t,account):0):t.type==='expense'?-t.amount:t.amount;
+  totals.set(t.date,(totals.get(t.date)||0)+delta);
+ }
+ return totals;
+}

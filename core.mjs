@@ -1,4 +1,4 @@
-export const VERSION='0.8.10 DEV';
+export const VERSION='0.9.0 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -535,7 +535,7 @@ export function preferences(s){
   ?p.source:choose('source',['last','expense','first'],'last');
  return {source,recent:choose('recent',[3,5,8,10,15],5),activity:choose('activity',['all','expense','income'],'all'),
   accounts:choose('accounts',[3,5,8,10,0],5),density:choose('density',['normal','compact'],'normal'),
-  motion:choose('motion',['system','reduce'],'system'),category:s.categories.includes(p.category)?p.category:(s.categories.includes('Otros')?'Otros':s.categories[0])};
+  cardSize:choose('cardSize',['small','normal','large'],'normal'),motion:choose('motion',['system','fast','reduce'],'system'),category:s.categories.includes(p.category)?p.category:(s.categories.includes('Otros')?'Otros':s.categories[0])};
 }
 export function expenseAccount(s){
  const {source}=preferences(s),list=accountList(s);

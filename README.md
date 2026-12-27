@@ -1,6 +1,17 @@
-# MONEDERO — v0.8.10 DEV
+# MONEDERO — v0.9.0 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## 0.9.0 DEV — experiencia de uso
+
+- Cabeceras de 132 px en móvil y 138 px en tableta y escritorio. Título y subtítulo centrados, periodo independiente con flechas y fotografías originales.
+- Inicio conserva cinco movimientos por defecto. Tendencias de seis meses para ingresos, gastos y ahorro. Acceso a cuentas con un toque y previsión de tarjeta desplegable.
+- Historial agrupado por fecha. El neto suma los cambios de saldo de las filas filtradas, incluidos ajustes y Bizum. Los traspasos se compensan en el conjunto y tienen signo según la cuenta elegida. El ahorro mensual sigue usando el gasto personal de cada reparto. Desliza una fila editable a la derecha para editar o a la izquierda para solicitar el borrado. Las nóminas y los repartos se gestionan desde su origen.
+- Registro con sugerencias locales de conceptos, salto desde concepto a importe y controles de guardado separados del área desplazable.
+- Nóminas con desgloses plegados y comparación del neto con el mismo mes del año anterior cuando existen registros en ambos.
+- Presupuestos con estimación lineal según días transcurridos y objetivos vinculados con evolución a 30 días. Las previsiones no alteran saldos.
+- Configuración de densidad, tamaño de tarjetas de Inicio, animaciones y privacidad. Las preferencias previas y el esquema de datos se conservan.
+- Para actualizar, exporta antes una copia JSON desde Configuración. Instala el paquete sobre 0.8.10 o usa el completo. Abre la PWA con conexión, busca actualizaciones y verifica 0.9.0 DEV en Configuración. No borres los datos locales.
 
 ## 0.8.10 DEV — cabeceras compactas
 
@@ -91,7 +102,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.8.10 DEV"
+git commit -m "MONEDERO v0.9.0 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```

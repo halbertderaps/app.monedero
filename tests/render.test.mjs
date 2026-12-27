@@ -9,7 +9,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  const modalForm={elements:inputs,dataset:{},submission:{},querySelector(q){return q==='[type=submit]'?submitButton:fieldMock},querySelectorAll(q){return q==='#earnings .salary-row'?salaryRows:[]},addEventListener(type,fn){modalEvents[type]=fn}};
  const NativeFormData=globalThis.FormData;globalThis.FormData=class{constructor(f){this.data=Object.entries(f.submission||{})}[Symbol.iterator](){return this.data[Symbol.iterator]()}};
  const submit=async data=>{modalForm.submission=data;meta.textContent='';await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,false,meta.textContent||'El formulario debe cerrarse al guardar')};
- const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'090'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
+ const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'091'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
  const body={style:{setProperty(k,v){styles.set(k,v)},removeProperty(k){styles.delete(k)}}};
  globalThis.document={querySelector(q){return q==='#app'?app:q==='#toast'?toast:q==='#modal'?dialog:q==='#modal-form'?modalForm:meta},querySelectorAll(){return[]},documentElement:root,body,addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
  globalThis.window={scrollY:240,addEventListener(){},scrollTo(o){restored.push(o.top)},confirm:()=>true};
@@ -61,6 +61,16 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  const recent=app.innerHTML.split('data-home-card="recent"')[1].split('data-home-card=')[0];
  assert.match(recent,/Compra crédito revisión/);assert.match(recent,/Compra débito revisión/);assert.match(recent,/· Crédito/);assert.match(recent,/· Débito/);
  await ui.handle('history-reset');assert.match(app.innerHTML,/Compra crédito revisión/);
+ assert.match(app.innerHTML,/class="history-filters"/);assert.match(app.innerHTML,/class="day-total"/);
+ const swipeRow={isConnected:true,dataset:{gesture:'tx-row',tx:app.innerHTML.match(/data-tx="([^"]+)"/)[1]}};
+ const swipeTarget={closest:q=>q==='[data-tx]'||q==='[data-gesture]'?swipeRow:null};
+ const swipe=dx=>{
+  handlers.touchstart[0](event({target:swipeTarget,touches:[{clientX:160,clientY:100}]}));
+  handlers.touchend[0](event({target:swipeTarget,touches:[],changedTouches:[{clientX:160+dx,clientY:102}]}));
+ };
+ swipe(-30);assert.equal(dialog.open,false);
+ swipe(-95);assert.equal(dialog.open,true);assert.match(dialog.innerHTML,/Eliminar movimiento/);dialog.close();
+ swipe(95);assert.match(dialog.innerHTML,/Editar movimiento/);dialog.close();
  for(const fn of handlers.change)await fn({target:{dataset:{filter:'account'},value:'debit'}});
  assert.doesNotMatch(app.innerHTML,/Compra crédito revisión/);assert.match(app.innerHTML,/Compra débito revisión/);
  await ui.handle('nav:home');await ui.handle('history-reset');assert.match(app.innerHTML,/Compra crédito revisión/);
@@ -73,7 +83,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  await ui.handle('nav:settings');
  assert.match(app.innerHTML,/data-pref="source"/);
  for(const key of ['backup','restore','check-update','reset','pin-config','statement-history'])assert.ok(app.innerHTML.includes('data-action="'+key+'"'));
- await pref('recent','3');await pref('activity','expense');await pref('density','compact');await pref('source','id:credit');
+ await pref('cardSize','large');await pref('motion','fast');assert.equal(root.dataset.cardSize,'large');assert.equal(root.dataset.motion,'fast');await pref('recent','3');await pref('activity','expense');await pref('density','compact');await pref('source','id:credit');
  await ui.handle('nav:home');
  assert.equal(root.dataset.density,'compact');assert.match(app.innerHTML,/Últimos gastos/);
  assert.ok((app.innerHTML.match(/class="list-row recent-row"/g)||[]).length<=3);
@@ -106,7 +116,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
   const sidebar=app.innerHTML.match(/<aside class="sidebar"[^]*?<\/aside>/)?.[0];
   assert.ok(header&&sidebar,page);
   for(const area of [header,sidebar]){
-   assert.doesNotMatch(area,/MONEDERO|Finanzas personales|release-mark|class="version"|v0\.8\.10/);
+   assert.doesNotMatch(area,/MONEDERO|Finanzas personales|release-mark|class="version"|v0\.9\.0/);
   }
   assert.doesNotMatch(header,/brand-home|icon-192\.png/);
   assert.match(header,/<div class="section-heading"><h1>[^<]+<\/h1><p class="sub">/);
@@ -115,7 +125,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
   assert.doesNotMatch(sidebar,/brand-home|icon-192\.png/);
   assert.match(sidebar,/data-action="nav:home"/);
   assert.match(app.innerHTML,/<nav class="mobile-nav"[^>]*>[^]*?data-action="nav:home"/);
-  if(page==='settings')assert.match(app.innerHTML,/0\.8\.10 DEV · Datos locales/);
+  if(page==='settings')assert.match(app.innerHTML,/0\.9\.0 DEV · Datos locales/);
  }
  await ui.handle('move-tab:recurring');assert.match(app.innerHTML,/Movimientos programados/);assert.match(app.innerHTML,/Aportación mensual a vivienda/);
  assert.equal((app.innerHTML.match(/class="schedule-actions rule-card-actions"/g)||[]).length,2);
@@ -137,7 +147,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  await ui.handle('nav:payroll');assert.match(app.innerHTML,/mobile-payroll/);assert.match(app.innerHTML,/Ingresar líquido/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Ingresar líquido de nómina/);await submit({account:'bank',date:(await import('../core.mjs')).today()});assert.match(app.innerHTML,/Cambiar cuenta/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Cambiar cuenta de ingreso/);await submit({account:'save',date:(await import('../core.mjs')).today()});await ui.handle('pay-tab:pending');assert.match(app.innerHTML,/Juicios/);await ui.handle('pay-tab:year');assert.match(app.innerHTML,/Desglose de conceptos/);assert.match(app.innerHTML,/Retenciones y cotizaciones/);assert.match(app.innerHTML,/Observatorio salarial/);assert.equal((app.innerHTML.match(/data-action="pay-month:/g)||[]).length,12);
  // Exercise actual form submit handlers against the isolated fictitious ledger.
  const C=await import('../core.mjs');const date=C.today();
- await ui.handle('nav:accounts');assert.doesNotMatch(app.innerHTML,/v0\.8\.10/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);assert.match(app.innerHTML,/class="account-brand-mark/);assert.match(app.innerHTML,/class="spark-line"/);await ui.handle('hide');assert.match(app.innerHTML,/Oculto por privacidad/);assert.doesNotMatch(app.innerHTML,/class="spark-line"/);await ui.handle('hide');await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');assert.match(dialog.innerHTML,/name="brandMode"/);assert.match(dialog.innerHTML,/name="logoFile"/);await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
+ await ui.handle('nav:accounts');assert.doesNotMatch(app.innerHTML,/v0\.9\.0/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);assert.match(app.innerHTML,/class="account-brand-mark/);assert.match(app.innerHTML,/class="spark-line"/);await ui.handle('hide');assert.match(app.innerHTML,/Oculto por privacidad/);assert.doesNotMatch(app.innerHTML,/class="spark-line"/);await ui.handle('hide');await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');assert.match(dialog.innerHTML,/name="brandMode"/);assert.match(dialog.innerHTML,/name="logoFile"/);await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
  const preview={innerHTML:''},bankLabel={querySelector:()=>meta},gridStyle={style:{setProperty(){}}};
  const originalQuery=modalForm.querySelector;
  modalForm.querySelector=q=>q==='[data-card-preview]'?preview:q==='.match-bank'?bankLabel:q==='.finish-grid'?gridStyle:originalQuery(q);

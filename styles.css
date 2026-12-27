@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:090 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:091 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -853,7 +853,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .card-design [hidden]{display:none!important}
 @media(max-width:365px){.finish-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card-brand strong{font-size:15px}.payment-info{padding:11px}}
 
-/* Account identities · 0.8.10 DEV */
+/* Account identities · 0.9.0 DEV */
 .account-branded{position:relative;overflow:hidden;border-top:3px solid var(--account-brand);padding:19px 20px 17px}
 .account-branded .head{gap:12px}
 .account-brand-mark{width:50px;height:50px;flex:none;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:var(--account-brand);background:var(--paper);background:color-mix(in srgb,var(--account-brand) 12%,var(--surface,#fff));border:1px solid color-mix(in srgb,var(--account-brand) 30%,transparent);font-weight:820}
@@ -892,29 +892,9 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .detail-brand-mark.wordmark{width:88px;padding:6px}
 @media(max-width:570px){.account-brand-mark.wordmark{width:69px;padding:5px}.compact-brand-mark.wordmark{width:54px;padding:4px}.detail-brand-mark.wordmark{width:83px}}
 
-/* Compact shared header. Desktop: centered heading over the action row.
-   Mobile/tablet: the month and quick controls share the top row; the heading
-   is centered across both columns. Both rows stay aligned on every page. */
+/* 0.9.0 · el centro del texto es independiente del periodo y de las acciones. */
 .app-header[data-section]{
- --art-width:clamp(200px,28%,280px);display:flex;flex-direction:column;justify-content:center;
- height:138px;min-height:138px;padding:12px 20px;margin-bottom:16px
-}
-.app-header[data-section] .topbar{
- display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 42px;
- align-items:center;justify-items:center;justify-content:stretch;gap:6px;
- flex:1 1 0;min-height:0;width:100%;padding-right:0;margin:0;text-align:center
-}
-.app-header[data-section] .topbar>.section-heading{
- grid-row:1;width:100%;max-width:none;min-width:0;text-align:center
-}
-.app-header[data-section] .section-heading h1{
- margin:0 0 4px;font-size:clamp(25px,2.4vw,32px);line-height:1.12;text-shadow:0 2px 8px #080c149e
-}
-.app-header[data-section] .section-heading .sub{
- margin:0;font-size:12px;line-height:1.35;text-shadow:0 1px 5px #080c14a6
-}
-.app-header[data-section] .top-actions{
- grid-row:2;justify-content:center;align-items:center;flex-wrap:nowrap;min-height:40px;width:100%
+ --art-width:clamp(200px,28%,280px);height:138px;min-height:138px;padding:0;margin-bottom:16px;display:block
 }
 .app-header[data-section] .section-art{top:0;width:var(--art-width);height:100%;object-fit:cover}
 .app-header[data-section]::after{
@@ -922,53 +902,110 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
  background:linear-gradient(90deg,#121820ef 0%,#121820ba 34%,#121820ad 57%,#1218203b 84%,#1218200a 100%),
  linear-gradient(0deg,#080e1766,transparent 35%,transparent 77%,#09111a50)
 }
-@media(min-width:851px) and (max-width:1040px){
- .app-header[data-section]{padding-inline:16px}
- .app-header[data-section] .top-actions{gap:4px}
- .app-header[data-section] .top-actions>.primary{padding-inline:9px;font-size:12px}
- .app-header[data-section] .month-control strong{min-width:105px;font-size:11px}
+.app-header[data-section] .topbar{display:contents}
+.app-header[data-section] .topbar>div.section-heading:first-child{
+ position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100%;max-width:none;text-align:center;padding:0 10px;pointer-events:none
 }
+.app-header[data-section] .topbar .section-heading h1{
+ margin:0 0 3px;font-size:clamp(21px,6.1vw,26px);font-weight:730;letter-spacing:-.04em;line-height:1.12;text-shadow:0 2px 8px #080c149e
+}
+.app-header[data-section] .topbar .section-heading .sub{margin:0;font-size:12px;line-height:1.32;color:#d4dbe3;text-shadow:0 1px 5px #080c14a6}
+.app-header[data-section] .top-actions{position:absolute;display:flex;gap:6px;max-width:none}
+.app-header[data-section] .top-actions>.month-control{
+ position:absolute;bottom:1px;left:50%;transform:translateX(-50%);background:transparent;border:0;box-shadow:none;padding:0;gap:0;white-space:nowrap
+}
+.app-header[data-section] .month-control strong{font-size:14px;min-width:122px;font-weight:520;letter-spacing:-.01em;color:#f5f7fb;text-transform:capitalize}
+.app-header[data-section] .month-control .iconbtn{background:transparent;border:0;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;box-shadow:none}
+.app-header[data-section] .month-control .ico{width:17px;height:17px;stroke-width:1.8}
+.app-header[data-section] .month-control .iconbtn:active{transform:scale(.88)}
+.app-header[data-section] .top-actions{inset:0;pointer-events:none;align-items:flex-start;justify-content:flex-end;padding:6px 9px}
+.app-header[data-section] .top-actions>*{pointer-events:auto}
+
+.app-header[data-section] .top-actions>.button{height:36px;min-height:36px;font-size:12px}
 @media(max-width:850px){
- .app-header[data-section]{
-  --art-width:min(54%,260px);display:grid;grid-template-columns:minmax(0,1fr) auto;
-  grid-template-rows:40px minmax(0,1fr);align-items:center;justify-content:stretch;
-  gap:5px 8px;height:138px;min-height:138px;padding:10px 14px;margin-bottom:13px
+ .app-header[data-section]{--art-width:min(54%,260px);margin-bottom:13px}
+ .app-header[data-section] .top-actions>.button{display:none!important}
+ .app-header[data-section] .mobile-top{position:absolute;right:2px;top:0;margin:0;padding:0;z-index:2}
+ .app-header[data-section] .mobile-header-actions{gap:0}
+ .app-header[data-section] .mobile-header-actions>.iconbtn{
+  width:40px;height:42px;min-height:42px;padding:6px 5px;background:transparent;border:0;box-shadow:none;position:relative
  }
- .app-header[data-section] .mobile-top{
-  grid-column:2;grid-row:1;justify-self:end;height:40px;justify-content:flex-end;margin:0
- }
- .app-header[data-section] .topbar{display:contents}
- .app-header[data-section] .topbar>.section-heading{
-  grid-column:1/-1;grid-row:2;align-self:center;justify-self:center
- }
- .app-header[data-section] .top-actions{
-  grid-column:1;grid-row:1;justify-content:flex-start;justify-self:start;min-width:0;min-height:40px;width:100%;gap:5px
- }
- .app-header[data-section] .mobile-header-actions{gap:6px}
- .app-header[data-section] .mobile-header-actions>.iconbtn{width:40px;height:40px;min-height:40px}
- .app-header[data-section] .month-control{padding:2px 3px;gap:2px}
- .app-header[data-section] .month-control strong{min-width:0;font-size:11px;white-space:nowrap}
- .app-header[data-section] .month-control .iconbtn{width:32px;height:34px;min-height:34px}
- .app-header[data-section] .section-heading h1{font-size:clamp(23px,5.9vw,29px)}
+ .mobile-header-actions>.iconbtn::before{content:"";position:absolute;inset:7px 6px;border-radius:8px;background:#26303cb8;border:1px solid #e8eef52a}
+ .mobile-header-actions>.iconbtn .ico{position:relative;width:16px;height:16px;color:#f1f5fb}
 }
 @media(max-width:570px){
- .app-header[data-section]{
-  --art-width:min(56%,220px);height:132px;min-height:132px;padding:10px 12px
- }
- .app-header[data-section] .section-heading h1{font-size:clamp(22px,6.1vw,26px)}
- .app-header[data-section] .section-heading .sub{font-size:12px}
- .app-header[data-section] .section-art{
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);
-  mask-image:linear-gradient(90deg,transparent,#000 38%);
-  -webkit-mask-composite:source-over;mask-composite:add
- }
+ .app-header[data-section]{--art-width:min(56%,220px);height:132px;min-height:132px}
+ .app-header[data-section] .topbar .section-heading h1{font-size:clamp(21px,6.1vw,24px)}
+ .app-header[data-section] .topbar .section-heading .sub{font-size:11.6px}
 }
-@media(max-width:360px){
- .app-header[data-section]{padding-inline:10px;gap:5px 6px}
- .app-header[data-section] .mobile-header-actions{gap:4px}
- .app-header[data-section] .mobile-header-actions>.iconbtn{width:38px;height:38px;min-height:38px}
- .app-header[data-section] .month-control strong{font-size:10px}
- .app-header[data-section] .month-control .iconbtn{width:28px}
- .app-header[data-section] .section-heading h1{font-size:21px}
- .app-header[data-section] .section-heading .sub{font-size:11px}
+.main :is(.amount,.balance,.list-value,.mobile-tx-amount,.big,.metric,.salary-compare,.day-total,.money-input,td.right){font-variant-numeric:tabular-nums}
+.main :is(.panel,.goal-card,.account-card,.payment-tile,.metric,.payroll-card){border-radius:16px;min-width:0}
+.main .panel-head{row-gap:10px;flex-wrap:wrap}
+.main .panel-head>div{min-width:0;max-width:100%}
+.main :is(.amount,.big,.balance,.list-value,.forecast-figures b,.goal-card h3){overflow-wrap:anywhere}
+.main :is(.button,.linkbutton,.iconbtn),.modal-body .button,.mobile-nav button{transition:background-color .16s ease,transform .15s ease,opacity .15s ease}
+.main .button:active,.modal-body .button:active,.mobile-nav button:active{transform:scale(.965)}
+.main .progress{height:7px;border-radius:10px;overflow:hidden;background:var(--surface)}
+.main .progress i{border-radius:inherit;transition:width .26s ease}
+.day-total,.salary-compare,.budget-pace,.goal-evolution{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted);padding:11px 0}
+.day-total strong,.salary-compare strong,.budget-pace strong:not(.bad){color:var(--ink)}
+.day-total{border-bottom:1px solid var(--line);font-weight:560}
+.day-heading td{background:var(--surface);padding:0 10px}
+.day-heading .day-total{border:none}
+.history-filters{margin-bottom:12px;border-bottom:1px solid var(--line)}
+.history-filters summary,.forecast-details summary,.salary-detail summary{cursor:pointer;min-height:40px;line-height:1.4;padding:10px 0;font-size:12px;font-weight:620}
+.history-filters summary{display:flex;align-items:center;gap:7px;list-style:none}
+.history-filters summary::-webkit-details-marker{display:none}
+.history-filters summary .ico{margin-left:auto;width:15px;transition:transform .15s}
+.history-filters[open] summary .ico{transform:rotate(90deg)}
+.history-filters summary small:not(:empty){border-radius:8px;padding:1px 6px;background:var(--surface)}
+.mobile-tx[data-tx]{touch-action:pan-y}
+.mobile-tx .mobile-tx-foot,.mobile-tx .mobile-tx-main{flex-wrap:wrap}
+.mobile-tx .list-main{flex:1 1 95px}
+.mobile-tx .mobile-tx-amount{max-width:100%;overflow-wrap:anywhere;white-space:normal;margin-left:auto}
+.mobile-tx .mobile-tx-foot .actions{margin-left:auto;max-width:100%;flex-wrap:wrap}
+.mobile-tx .mobile-tx-foot .iconbtn.button{width:40px;min-height:40px}
+.home-account{cursor:pointer}
+.home-account:focus-visible,summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.trend-strip{display:block;width:100%;height:24px;color:var(--muted);opacity:.8}
+.home-widget-content:has(>.trend-strip){background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.home-widget-content:has(>.trend-strip)>.metric{height:auto;min-height:96px;box-shadow:none;border:0;padding-bottom:5px}
+.home-widget-content>.trend-strip{width:calc(100% - 28px);margin:0 14px 12px}
+.home-widget-content>.hero{min-height:195px}
+.home-widget-content>.quick-card{min-height:66px}
+.home-widget-dragging{opacity:.26}
+.home-drag-ghost{box-shadow:0 15px 34px #060c1830;border-radius:18px}
+.goal-evolution .trend-strip{width:38%;min-width:78px}
+.budget-pace{padding-bottom:0}
+.account-branded{display:flex;flex-direction:column}
+.account-branded .account-card-bottom{margin-top:auto;flex-wrap:wrap}
+.account-branded .credit-forecast{margin-bottom:14px}
+.forecast-details{margin-top:5px;border-top:1px solid var(--line)}
+.forecast-figures b{font-variant-numeric:tabular-nums}
+.detail-period .month-control{border:0;box-shadow:none;background:transparent}
+.detail-period .month-control strong{font-size:14px;font-weight:550}
+.payroll-card-metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0;padding:10px 12px}
+.payroll-card-metrics>div+div{border-left:1px solid var(--line);padding-left:12px}
+.salary-compare{border-top:1px solid var(--line);margin-top:8px;padding-bottom:0}
+.pref-panel .setting-row,.pref-fold summary{min-height:48px}
+.modal-scroll .field :is(input,textarea,select):focus{outline:2px solid var(--muted);outline-offset:2px}
+.modal-scroll .tx-fields .money-field .money-input{font-size:20px!important;font-weight:620;font-variant-numeric:tabular-nums}
+.modal-scroll .tx-fields .money-field{min-height:50px}
+.modal-body .form-footer{background:var(--paper);z-index:2}
+dialog[open] .modal-scroll{animation:mon-open .17s ease-out}
+@keyframes mon-open{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+html[data-density="compact"] .main :is(.panel,.metric,.goal-card,.account-branded,.mobile-pay-card,.mobile-tx){padding:12px}
+html[data-density="compact"] .main :is(.list-row,.setting-row){padding-block:7px;min-height:44px}
+html[data-density="compact"] .main :is(.grid-cards,.metrics,.dashboard-grid,.mobile-transactions){gap:8px}
+html[data-card-size="small"] .home-widget-content>.hero{min-height:166px;padding:17px}
+html[data-card-size="small"] .home-widget-content>.metric{min-height:84px;padding:10px}
+html[data-card-size="small"] .home-widget-content .metric .big{font-size:clamp(17px,5vw,22px)}
+html[data-card-size="small"] .home-widget-content>.trend-strip{height:16px}
+html[data-card-size="large"] .home-widget-content>.metric{min-height:140px;padding:18px}
+html[data-card-size="large"] .home-widget-content>.hero{min-height:242px}
+html[data-card-size="large"] .home-widget-content .metric .big{font-size:clamp(24px,6vw,32px)}
+html[data-card-size="large"] .home-widget-content>.trend-strip{height:34px}
+@media(prefers-reduced-motion:no-preference){
+ html[data-motion="fast"] :is(.main *,dialog *,.mobile-nav *){animation-duration:.1s!important;transition-duration:.1s!important}
 }
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
