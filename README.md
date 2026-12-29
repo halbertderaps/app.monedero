@@ -1,6 +1,16 @@
-# MONEDERO — v0.9.2 DEV
+# MONEDERO — v0.9.3 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## 0.9.3 DEV — Cuentas, tarjetas y registro de gastos
+
+- En Configuración → Nuevos gastos elige los medios habituales, la categoría inicial y el teclado. La calculadora local admite +, −, × y ÷. Pulsa = para aplicar el resultado al campo y Guardar para registrar la operación. AC y = vacían un campo opcional.
+- El selector agrupa cuentas y tarjetas. El débito carga la cuenta vinculada y el crédito aumenta la deuda. Las preferencias de visibilidad conservan el historial.
+- Añade Mis tarjetas desde el engranaje de Inicio. Desliza entre cuentas o tarjetas. La importación se abre desde cada detalle compatible. La cruz oculta la diferencia de ese extracto mientras no cambie.
+- Al editar una cuenta, deja la corrección vacía para conservar el saldo. Si una versión anterior registró un ajuste por error, revisa el historial antes de corregirlo. No se eliminan ajustes antiguos automáticamente.
+- Las estrellas priorizan categorías. Al eliminar una, sus movimientos, reglas, plantillas y presupuestos pasan a Otros tras confirmar. Se protegen Otros, Nómina y Otros ingresos.
+- Historial paginado con 15 movimientos por defecto. Los netos diarios y la exportación incluyen todos los resultados filtrados. Programados y Plantillas siguen en Movimientos. La visibilidad de importes sigue en Configuración.
+- Antes de actualizar, exporta una copia local. Conserva el mismo origen de GitHub Pages y los datos del navegador.
 
 ## 0.9.2 DEV — Bizum en gastos compartidos
 
@@ -118,7 +128,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.9.2 DEV"
+git commit -m "MONEDERO v0.9.3 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```

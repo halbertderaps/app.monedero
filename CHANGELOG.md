@@ -1,5 +1,15 @@
 # Historial de versiones
 
+## 0.9.3 DEV — Cuentas, tarjetas y registro de gastos
+
+- En Configuración → Nuevos gastos elige los medios habituales, la categoría inicial y el teclado. La calculadora local admite +, −, × y ÷. Pulsa = para aplicar el resultado al campo y Guardar para registrar la operación. AC y = vacían un campo opcional.
+- El selector agrupa cuentas y tarjetas. El débito carga la cuenta vinculada y el crédito aumenta la deuda. Las preferencias de visibilidad conservan el historial.
+- Añade Mis tarjetas desde el engranaje de Inicio. Desliza entre cuentas o tarjetas. La importación se abre desde cada detalle compatible. La cruz oculta la diferencia de ese extracto mientras no cambie.
+- Al editar una cuenta, deja la corrección vacía para conservar el saldo. Si una versión anterior registró un ajuste por error, revisa el historial antes de corregirlo. No se eliminan ajustes antiguos automáticamente.
+- Las estrellas priorizan categorías. Al eliminar una, sus movimientos, reglas, plantillas y presupuestos pasan a Otros tras confirmar. Se protegen Otros, Nómina y Otros ingresos.
+- Historial paginado con 15 movimientos por defecto. Los netos diarios y la exportación incluyen todos los resultados filtrados. Programados y Plantillas siguen en Movimientos. La visibilidad de importes sigue en Configuración.
+- Antes de actualizar, exporta una copia local. Conserva el mismo origen de GitHub Pages y los datos del navegador.
+
 ## 0.9.2 DEV — Bizum en gastos compartidos
 
 - En Movimientos → Compartidos, elige el medio de pago y comprueba «Recibir Bizum en». Automática sigue la cuenta bancaria o de ahorro asociada a la tarjeta. Si no es compatible, se propone la primera cuenta apta, con prioridad para favoritas. Puedes fijar otra por reparto. Los cobros anteriores conservan su destino.

@@ -1,4 +1,4 @@
-export const VERSION='0.9.2 DEV';
+export const VERSION='0.9.3 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -49,6 +49,7 @@ export const types={bank:'Cuenta bancaria',cash:'Efectivo',investment:'Inversió
 export const moves={income:'Ingreso',expense:'Gasto',transfer:'Transferencia',adjustment:'Ajuste de valoración'};
 // Home layout is a preference, independent of balances and accounting.
 export const homeCardCatalog=Object.freeze([
+ {id:'cards',name:'Mis tarjetas',icon:'card',size:'half',optional:true},
  {id:'wealth',name:'Patrimonio neto',icon:'wallet',size:'full'},
  {id:'income',name:'Ingresos',icon:'down',size:'small'},
  {id:'expense',name:'Gastos',icon:'up',size:'small'},
@@ -574,9 +575,9 @@ export function demo(){const s=empty(),m=monthNow(),prev=shiftMonth(m,-1),d=n=>m
 export function preferences(s){
  const p=s.settings.preferences||{};
  const choose=(key,choices,fallback)=>choices.includes(p[key])?p[key]:fallback;
- const source=typeof p.source==='string'&&p.source.startsWith('id:')&&accountList(s).some(a=>a.id===p.source.slice(3))
+ const source=typeof p.source==='string'&&p.source.startsWith('id:')&&sources(s).some(a=>a.id===p.source.slice(3))
   ?p.source:choose('source',['last','expense','first'],'last');
- return {source,recent:choose('recent',[3,5,8,10,15],5),activity:choose('activity',['all','expense','income'],'all'),
+ return {source,categoryMode:choose('categoryMode',['last','fixed'],'last'),keyboard:choose('keyboard',['calculator','system'],'calculator'),pageSize:choose('pageSize',[10,15,25,50,100],15),recent:choose('recent',[3,5,8,10,15],5),activity:choose('activity',['all','expense','income'],'all'),
   accounts:choose('accounts',[3,5,8,10,0],5),density:choose('density',['normal','compact'],'normal'),
   cardSize:choose('cardSize',['small','normal','large'],'normal'),motion:choose('motion',['system','fast','reduce'],'system'),category:s.categories.includes(p.category)?p.category:(s.categories.includes('Otros')?'Otros':s.categories[0])};
 }
@@ -612,4 +613,94 @@ export function saveCardDesign(s,card,applyToPeers=false){
  const index=s.cards.findIndex(x=>x.id===card.id);
  const updated={...card,finish};
  if(index<0)s.cards.push(updated);else s.cards[index]=updated;
+}
+
+// Operate on rational values and round only the final result to cents.
+export function calculate(text,precision=2){
+ if(![2,3].includes(precision))throw Error("Precisión incorrecta.");
+ const scale=precision===3?1000n:100n;
+ const raw=String(text).replaceAll('×','*').replaceAll('÷','/').replaceAll('−','-');
+ let i=0;
+ const fail=()=>{throw Error('Revisa la operación.')};
+ if(!raw.length||raw.length>96)fail();
+ function operand(){
+  const m=raw.slice(i).match(/^-?[\d.,]+/);
+  if(!m)fail();
+  i+=m[0].length;
+  if(precision===3){
+   if(!/^-?\d+(?:[,.]\d{1,3})?$/.test(m[0]))fail();
+   const [whole,frac='']=m[0].split(/[,.]/);
+   return [BigInt(whole+frac.padEnd(3,'0')),scale];
+  }
+  return [BigInt(cents(m[0])),scale];
+ }
+ function term(){
+  let [n,d]=operand();
+  while(raw[i]==='*'||raw[i]==='/'){
+   const divide=raw[i++]==='/',[a,b]=operand();
+   if(divide&&!a)throw Error('No se puede dividir entre cero.');
+   n*=divide?b:a;d*=divide?a:b;
+  }
+  return [n,d];
+ }
+ let [n,d]=term();
+ while(i<raw.length){
+  const op=raw[i++];if(op!=='+'&&op!=='-')fail();
+  const [a,b]=term();
+  n=n*b+(op==='+'?a:-a)*d;d*=b;
+ }
+ if(d<0n){n=-n;d=-d}
+ const result=Number((n*scale+(n<0n?-1n:1n)*(d/2n))/d);
+ if(Math.abs(result)>1e13)throw Error('Importe demasiado grande.');
+ return result;
+}
+export function sources(s,include='',showAll=false){
+ const rows=[...favoriteAccounts(s),...s.cards];
+ const hidden=Array.isArray(s.settings.hiddenSources)?s.settings.hiddenSources:[];
+ const visible=rows.filter(a=>!hidden.includes(a.id)||a.id===include);
+ return showAll||!visible.length?rows:visible;
+}
+export function expenseSource(s){
+ const rows=sources(s),mode=preferences(s).source;
+ if(mode.startsWith('id:')&&rows.some(r=>r.id===mode.slice(3)))return mode.slice(3);
+ if(['last','expense'].includes(mode)){
+  const ids=new Set(rows.map(a=>a.id));
+  const recent=s.transactions.filter(t=>(mode!=='expense'||t.type==='expense')&&ids.has(t.card||t.account)).reverse().sort(compareTransactions)[0];
+  if(recent)return recent.card||recent.account;
+ }
+ return rows[0]?.id||'';
+}
+export const protectedCategories=['Otros','Nómina','Otros ingresos'];
+export const categoryFavorites=s=>Array.isArray(s.settings.favoriteCategories)?s.settings.favoriteCategories:[];
+export const orderedCategories=s=>{const fav=new Set(categoryFavorites(s));return [...s.categories].sort((a,b)=>Number(fav.has(b))-Number(fav.has(a)))};
+export function expenseCategory(s){
+ const p=preferences(s);
+ if(p.categoryMode==='fixed')return p.category;
+ const recent=s.settings.lastCategory||s.transactions.filter(t=>t.type==='expense').reverse().sort(compareTransactions)[0]?.category;
+ return s.categories.includes(recent)?recent:p.category;
+}
+export function replaceCategory(s,old,name){
+ if(!s.categories.includes(old)||protectedCategories.includes(old))throw Error('Categoría protegida.');
+ const target=name||'Otros';
+ if(name&&s.categories.includes(name)&&name!==old)throw Error('La categoría ya existe.');
+ s.categories=name?s.categories.map(c=>c===old?target:c):s.categories.filter(c=>c!==old);
+ if(!s.categories.includes(target))s.categories.push(target);
+ const prefs=s.settings.preferences;
+ if(prefs?.category===old)prefs.category=target;
+ if(s.settings.lastCategory===old)s.settings.lastCategory=target;
+ s.settings.favoriteCategories=categoryFavorites(s).map(c=>c===old?name:c).filter(Boolean);
+ for(const list of [s.transactions,s.recurring,s.templates,s.statementRules,s.budgets]){
+  for(const item of list||[])if(item.category===old)item.category=target;
+ }
+ for(const batch of s.statementImports||[]){
+  for(const entry of batch.entries)if(entry.restore?.before?.category===old)entry.restore.before.category=target;
+ }
+ const byMonth=new Map();
+ s.budgets=s.budgets.filter(b=>{
+  if(b.category!==target)return true;
+  const entry=byMonth.get(b.month);
+  if(!entry){byMonth.set(b.month,b);return true}
+  if(!Number.isSafeInteger(entry.amount+b.amount))throw Error('Revisa los límites de los presupuestos.');
+  entry.amount+=b.amount;return false;
+ });
 }
