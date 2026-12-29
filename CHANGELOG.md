@@ -1,5 +1,14 @@
 # Historial de versiones
 
+## 0.9.2 DEV — Bizum en gastos compartidos
+
+- En Movimientos → Compartidos, elige el medio de pago y comprueba «Recibir Bizum en». Automática sigue la cuenta bancaria o de ahorro asociada a la tarjeta. Si no es compatible, se propone la primera cuenta apta, con prioridad para favoritas. Puedes fijar otra por reparto. Los cobros anteriores conservan su destino.
+- Pulsa «Recibido» solo después de comprobar el abono en tu banco. Registra el pendiente de esa persona con la fecha y hora locales. No hay conexión bancaria ni se envía dinero. En «Más opciones» puedes registrar parte del importe, corregir la fecha o vincular un ingreso ya existente.
+- «Deshacer» pide confirmación. Si el abono ya estaba vinculado o conciliado, se conserva como ingreso ordinario. Las demás devoluciones manuales se eliminan al anular el cobro.
+- Una coincidencia de importe y cuenta en los últimos tres días puede requerir revisión. Los cobros de otros participantes del reparto se distinguen aunque coincidan en importe. Al importar un extracto se señalan posibles duplicados para verificar y vincular.
+- La previsión descuenta todo el crédito pendiente asociado a la cuenta receptora. El pago de la tarjeta es un traspaso. Los reembolsos reducen el pendiente de cobro sin aumentar los ingresos ordinarios.
+- Actualización incremental sobre 0.9.1 DEV. Los repartos anteriores usan la selección automática mientras no se fije una cuenta.
+
 ## 0.9.1 DEV — gastos compartidos y orden horario
 
 - En Movimientos → Compartidos, elige Nuevo gasto, introduce concepto y total, comprueba el medio de pago y añade una fila por cada persona aparte de ti. Los nombres son opcionales. Se mantiene el reparto personalizado y se retira la agenda de contactos de la interfaz. Las copias anteriores siguen siendo compatibles.

@@ -1,4 +1,4 @@
-export const VERSION='0.9.1 DEV';
+export const VERSION='0.9.2 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -373,7 +373,37 @@ export function saveSharedContact(s,name,id=''){
 }
 export function deleteSharedContact(s,id){s.contacts=(s.contacts||[]).filter(c=>c.id!==id)}
 const safePart=p=>({id:p.id||uid(),name:cleanSharedName(p.name,80),amount:p.amount});
+export const bizumAccounts=s=>favoriteAccounts(s).filter(a=>['bank','savings'].includes(a.type));
+export function bizumDestination(s,tx,override=''){
+ const accounts=bizumAccounts(s);
+ const card=s.cards.find(c=>c.id===(tx.card||tx.account));
+ const linked=card?.account||tx.account;
+ return accounts.find(a=>a.id===override)||accounts.find(a=>a.id===linked)||accounts[0]||null;
+}
+export function similarReceipts(s,g,partId,account,amount,from,to){
+ const others=new Set(g.payments.filter(p=>p.partId!==partId).map(p=>p.txId));
+ return s.transactions.filter(t=>t.type==='income'&&t.account===account&&t.amount===amount&&t.date>=from&&t.date<=to&&!others.has(t.id));
+}
+export function quickBizum(s,id,partId,time,date=today()){
+ const g=sharedGroup(s,id);if(!g)throw Error('Reparto no disponible.');
+ const info=sharedDetails(s,g,date),part=info.parts.find(p=>p.id===partId);
+ if(!part?.pending)throw Error('Esta cuota ya está liquidada.');
+ const receiver=bizumDestination(s,info.tx,g.receiver);
+ if(!receiver)throw Error('Selecciona una cuenta bancaria o registra el cobro manualmente.');
+ const start=plusDays(date,-3);
+ const matches=similarReceipts(s,g,partId,receiver.id,part.pending,info.tx.date>start?info.tx.date:start,date);
+ if(matches.length)return {review:true,matches};
+ const payment=recordSharedPayment(s,id,partId,{account:receiver.id,date,time,amount:part.pending,notes:'Bizum'},{allowDuplicate:true,until:date});
+ return {review:false,payment};
+}
+export function undoSharedReceipt(s,id,pid){
+ const g=sharedGroup(s,id),p=g?.payments.find(a=>a.id===pid);
+ if(!p)throw Error('Cobro no encontrado.');
+ if((s.statementImports||[]).some(b=>!b.reversed&&b.entries.some(e=>e.txId===p.txId)))p.linked=true;
+ removeSharedPayment(s,id,pid);
+}
 function validateSharedGroup(s,g,tx,until=null){
+ if(g?.receiver!==undefined&&g.receiver!==''&&!bizumAccounts(s).some(a=>a.id===g.receiver))throw Error('La cuenta de Bizum debe ser bancaria o de ahorro.');
  const validId=x=>typeof x==='string'&&x.length>0&&x.length<=200;
  const validAmount=x=>Number.isSafeInteger(x)&&x>0;
  if(!validId(g.id)||!validId(g.txId)||!tx||tx.id!==g.txId||tx.type!=='expense'||tx.origin!=='shared'||tx.originId!==g.id||!tx.description?.trim()||!validAmount(tx.amount)||until&&tx.date>until)throw Error('Gasto compartido no válido.');
@@ -401,7 +431,7 @@ export function saveSharedExpense(s,draft,{existingTxId='',allowDuplicate=false,
  if(existingTxId&&(!prior||prior.type!=='expense'||prior.origin))throw Error('Selecciona un gasto ordinario sin otros vínculos.');
  if(!old&&!existingTxId&&prior)throw Error('El identificador ya existe.');
  const raw=draft.transaction||{},tx={id:sourceId,type:'expense',date:raw.date,time:raw.time??prior?.time??"",description:cleanSharedName(raw.description,160),account:raw.account,category:raw.category,card:raw.card||'',to:'',amount:raw.amount,notes:String(raw.notes||'').slice(0,2000),origin:'shared',originId:id};
- const parts=(draft.parts||[]).map(safePart),g={id,txId:sourceId,method:draft.method==='equal'?'equal':'custom',parts,payments:old?.payments||[],waivers:old?.waivers||[]};
+ const parts=(draft.parts||[]).map(safePart),g={id,txId:sourceId,receiver:draft.receiver??old?.receiver??'',method:draft.method==='equal'?'equal':'custom',parts,payments:old?.payments||[],waivers:old?.waivers||[]};
  validateSharedGroup(s,g,tx,until);
  if(!old&&!existingTxId&&!allowDuplicate&&s.transactions.some(x=>x.id!==sourceId&&txKey(x)===txKey(tx)))throw Error('Hay un gasto coincidente. Si ya lo registraste, conviértelo desde Historial; si es distinto, confirma la coincidencia.');
  s.sharedExpenses=s.sharedExpenses.filter(x=>x.id!==id).concat(g);s.transactions=prior?s.transactions.map(t=>t.id===sourceId?tx:t):s.transactions.concat(tx);
@@ -440,7 +470,7 @@ export function unlinkSharedExpense(s,id){
 }
 export function sharedRemovalPlan(s,id){
  const g=sharedGroup(s,id);if(!g)throw Error('Gasto no encontrado.');
- const reconciled=new Set((s.statementImports||[]).flatMap(b=>b.entries.map(e=>e.txId)));
+ const reconciled=new Set((s.statementImports||[]).filter(b=>!b.reversed).flatMap(b=>b.entries.map(e=>e.txId)));
  const keep=g.payments.filter(p=>p.linked||reconciled.has(p.txId)).map(p=>p.txId);
  return {keep,manual:g.payments.filter(p=>!keep.includes(p.txId)).map(p=>p.txId),reconciled:reconciled.has(g.txId)};
 }
@@ -457,6 +487,7 @@ export function saveAccount(s,account,{current=null,date=today()}={}){
  if(!Object.hasOwn(types,account.type)||account.type==='credit'||!Number.isSafeInteger(account.opening)||!account.name?.trim())throw Error('Revisa el tipo, nombre y saldo inicial.');
  if(!validAccountLogo(account.logo)||(account.brandMode!==undefined&&!['auto','custom'].includes(account.brandMode)))throw Error('Identidad visual no válida.');
  const old=s.accounts.find(a=>a.id===account.id);
+ if((s.sharedExpenses||[]).some(g=>g.receiver===account.id)&&!['bank','savings'].includes(account.type))throw Error('Cambia antes la cuenta de Bizum del reparto.');
  if((s.sharedExpenses||[]).some(g=>g.payments.some(p=>p.account===account.id))&&!['bank','cash','savings','investment'].includes(account.type))throw Error('Esta cuenta recibe reembolsos de gastos compartidos. Conserva un tipo de cuenta compatible.');
  if(s.cards.some(c=>c.account===account.id)&&!['bank','cash','savings'].includes(account.type))throw Error('Esta cuenta tiene tarjetas asociadas. Mantén un tipo compatible (bancaria, ahorro o efectivo), o desvincula primero las tarjetas.');
  s.accounts=old?s.accounts.map(a=>a.id===account.id?{...a,...account}:a):s.accounts.concat(account);
@@ -467,7 +498,7 @@ export function saveAccount(s,account,{current=null,date=today()}={}){
  }
  return account;
 }
-export function references(s,id){return (s.statementImports||[]).some(b=>!b.reversed&&b.account===id)||s.transactions.some(t=>t.account===id||t.to===id||t.card===id)||s.cards.some(c=>c.account===id)||s.goals.some(g=>g.account===id)||s.payrolls.some(p=>p.account===id)||s.recurring.some(r=>r.account===id||r.to===id||r.card===id)||(s.templates||[]).some(t=>t.account===id||t.to===id||t.card===id)||s.pending.some(p=>p.payments.some(x=>x.account===id))}
+export function references(s,id){return (s.sharedExpenses||[]).some(g=>g.receiver===id)||(s.statementImports||[]).some(b=>!b.reversed&&b.account===id)||s.transactions.some(t=>t.account===id||t.to===id||t.card===id)||s.cards.some(c=>c.account===id)||s.goals.some(g=>g.account===id)||s.payrolls.some(p=>p.account===id)||s.recurring.some(r=>r.account===id||r.to===id||r.card===id)||(s.templates||[]).some(t=>t.account===id||t.to===id||t.card===id)||s.pending.some(p=>p.payments.some(x=>x.account===id))}
 export function validateBackup(input){return validateState(structuredClone(input))}
 export function validateState(s){const fail=()=>{throw Error('Copia de seguridad incompatible o con datos incoherentes.')};if(!s||s.schema!==1)fail();if(s.revision!==undefined&&(!Number.isSafeInteger(s.revision)||s.revision<0))fail();
  if(s.statementImports===undefined)s.statementImports=[];if(s.statementRules===undefined)s.statementRules=[];if(s.templates===undefined)s.templates=[];if(s.sharedExpenses===undefined)s.sharedExpenses=[];if(s.contacts===undefined)s.contacts=[];if(Array.isArray(s.recurring))s.recurring=s.recurring.map(r=>{if(!r||typeof r!=='object')fail();return {...r,mode:r.mode??'manual',effectiveFrom:r.effectiveFrom||r.start}});

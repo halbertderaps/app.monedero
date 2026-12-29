@@ -1,5 +1,5 @@
-// RELEASE:092
-import * as C from './core.mjs?v=092';
+// RELEASE:093
+import * as C from './core.mjs?v=093';
 export const normalizeConcept=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const dayDiff=(a,b)=>Math.abs(Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000;
 export function impact(t,id){if(t.account===id)return t.type==='expense'||t.type==='transfer'?-t.amount:t.amount;if(t.type==='transfer'&&t.to===id)return t.amount;return 0}
@@ -121,6 +121,11 @@ export function previewStatement(s,account,report){
   if(!known&&!candidates.length&&options.some(o=>o.value.startsWith('rule:'))){choice='skip';status='review';reason='Posible vencimiento programado; regístralo desde su regla para evitar duplicados.'}
   if(a.type!=='credit'&&row.amount>0&&!known&&!candidates.length&&/bizum|reembols|devoluc/.test(n)&&status==='new'){choice='skip';status='review';reason='Posible devolución o Bizum. Confirma si es ingreso real o vincúlalo a un reparto.'}
   if(a.type==='credit'&&row.amount>0&&!known&&!candidates.length){choice='skip';status='review';reason='Abono en tarjeta: confirma ajuste o liquidación desde el banco, no ingreso ordinario.'}
+  if(!known&&row.amount>0&&candidates.some(t=>t.origin==='shared-refund')){
+   const refunds=candidates.filter(t=>t.origin==='shared-refund');
+   for(const t of refunds)if(!options.some(o=>o.value==='link:'+t.id))options.push({value:'link:'+t.id,label:'Vincular · '+matchLabel(s,t)});
+   choice='skip';status='review';reason='Posible Bizum ya registrado. Comprueba el participante y vincula el cobro para evitar duplicarlo.';
+  }
   // Two identical rows in one extract can be actual separate operations; do not silently merge.
   if(row.ordinal>1&&!known){status='review';choice='skip';reason='Otra fila idéntica en el mismo archivo. Confirma si es una operación distinta.'}
   if(known?.tx&&!options.some(o=>o.value==='link:'+known.tx.id))options.push({value:'link:'+known.tx.id,label:'Vincular al movimiento registrado'});
@@ -148,7 +153,11 @@ function commitStatementDraft(s,account,report,selections){
   else if(op==='transfer'){if(!statementAccount(s,id)||id===account)throw Error('Elige dos cuentas distintas.');t=transfer(row,account,id);C.validateTx(s,t);s.transactions.push(t);created=true}
   else if(op==='pair'){const previous=s.transactions.find(x=>x.id===id);if(!previous||previous.origin||previous.card||!['income','expense'].includes(previous.type)||previous.date!==row.date||previous.account===account||impact(previous,previous.account)!==-row.amount)throw Error('La contraparte ya no es compatible.');restore={kind:'pair',before:structuredClone(previous)};t=transfer(row,account,previous.account,previous.id);C.validateTx(s,t);s.transactions=s.transactions.map(x=>x.id===t.id?t:x)}
   else if(op==='rule'){const rule=s.recurring.find(x=>x.id===id),ruleAmount=rule?.type==='adjustment'?row.amount:Math.abs(row.amount);const prev=C.previewRecurringDate(s,id,row.date,{amount:ruleAmount,description:row.description.slice(0,160)},C.today());if(prev.processed||impact(prev.transaction,account)!==row.amount||prev.duplicate)throw Error('La regla ya está registrada o existe un movimiento coincidente. Vincula ese movimiento.');C.applyRecurringDate(s,id,row.date,false,C.today(),{amount:ruleAmount,description:row.description.slice(0,160)});t=s.transactions.find(x=>x.id===prev.transaction.id);created=true;restore={kind:'rule'}}
-  else if(op==='shared'){const p=C.recordSharedPayment(s,id,id2,{date:row.date,account,amount:row.amount,notes:'Conciliado desde extracto'},{allowDuplicate:false});t=s.transactions.find(x=>x.id===p.txId);created=true;restore={kind:'shared',group:id,payment:p.id}}
+  else if(op==='shared'){
+   const group=s.sharedExpenses.find(g=>g.id===id);
+   const allowDuplicate=group&&!C.similarReceipts(s,group,id2,account,row.amount,row.date,row.date).length;
+   const p=C.recordSharedPayment(s,id,id2,{date:row.date,account,amount:row.amount,notes:'Conciliado desde extracto'},{allowDuplicate});
+   t=s.transactions.find(x=>x.id===p.txId);created=true;restore={kind:'shared',group:id,payment:p.id}}
   else if(op==='payroll'){const p=s.payrolls.find(x=>x.id===id);if(!p||p.account||C.payrollTotal(p).net!==row.amount)throw Error('La nómina ya no coincide.');restore={kind:'payroll',id,account:p.account||'',date:p.date||''};C.savePayroll(s,{...p,account,date:row.date});t=s.transactions.find(x=>x.id==='pay-'+id);created=true}
   else throw Error('Acción de conciliación no admitida.');
   if(!t||used.has(t.id)||impact(t,account)!==row.amount)throw Error('No puedes vincular dos filas al mismo movimiento de la cuenta.');
