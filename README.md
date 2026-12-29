@@ -1,6 +1,16 @@
-# MONEDERO — v0.9.3 DEV
+# MONEDERO — v0.9.4 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## 0.9.4 DEV — Diseño y navegación
+
+- Programados reúne las reglas en filas desplegables. Los vencimientos por revisar aparecen primero. Desliza una regla a la izquierda para editarla o a la derecha para confirmar una pausa o reanudación. Los mismos controles están dentro de la fila.
+- La previsión mensual cuenta los vencimientos activos de ese mes todavía sin registrar, incluidas las posibles coincidencias pendientes de revisión. Se excluyen fechas omitidas y se muestran los traspasos aparte. Cada regla aparece una vez en la lista, agrupada por su próximo vencimiento. Cambiar el mes de la previsión solo afecta al resumen.
+- Pulsa el periodo entre las flechas para elegir mes o año. En Nóminas, toca el año para cambiar de ejercicio.
+- Cambiar el color en Editar cuenta activa el estilo personalizado. Vuelve a elegir Identidad automática para recuperar la del banco. Toca el icono de un objetivo para elegir símbolo y color.
+- Configuración guarda sin volver a enfocar el selector. Incluye ajustes de movimiento y un interruptor de privacidad. Compartidos sigue en Movimientos.
+- Se permite seleccionar cifras y editar texto dentro de los campos. La interfaz respeta el movimiento reducido del sistema.
+- Se conserva el formato de datos local. Antes de actualizar exporta una copia privada y mantenla fuera del repositorio.
 
 ## 0.9.3 DEV — Cuentas, tarjetas y registro de gastos
 
@@ -128,7 +138,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.9.3 DEV"
+git commit -m "MONEDERO v0.9.4 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```

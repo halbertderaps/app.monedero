@@ -1,5 +1,15 @@
 # Historial de versiones
 
+## 0.9.4 DEV — Diseño y navegación
+
+- Programados reúne las reglas en filas desplegables. Los vencimientos por revisar aparecen primero. Desliza una regla a la izquierda para editarla o a la derecha para confirmar una pausa o reanudación. Los mismos controles están dentro de la fila.
+- La previsión mensual cuenta los vencimientos activos de ese mes todavía sin registrar, incluidas las posibles coincidencias pendientes de revisión. Se excluyen fechas omitidas y se muestran los traspasos aparte. Cada regla aparece una vez en la lista, agrupada por su próximo vencimiento. Cambiar el mes de la previsión solo afecta al resumen.
+- Pulsa el periodo entre las flechas para elegir mes o año. En Nóminas, toca el año para cambiar de ejercicio.
+- Cambiar el color en Editar cuenta activa el estilo personalizado. Vuelve a elegir Identidad automática para recuperar la del banco. Toca el icono de un objetivo para elegir símbolo y color.
+- Configuración guarda sin volver a enfocar el selector. Incluye ajustes de movimiento y un interruptor de privacidad. Compartidos sigue en Movimientos.
+- Se permite seleccionar cifras y editar texto dentro de los campos. La interfaz respeta el movimiento reducido del sistema.
+- Se conserva el formato de datos local. Antes de actualizar exporta una copia privada y mantenla fuera del repositorio.
+
 ## 0.9.3 DEV — Cuentas, tarjetas y registro de gastos
 
 - En Configuración → Nuevos gastos elige los medios habituales, la categoría inicial y el teclado. La calculadora local admite +, −, × y ÷. Pulsa = para aplicar el resultado al campo y Guardar para registrar la operación. AC y = vacían un campo opcional.

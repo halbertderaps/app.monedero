@@ -1,4 +1,4 @@
-export const VERSION='0.9.3 DEV';
+export const VERSION='0.9.4 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -703,4 +703,20 @@ export function replaceCategory(s,old,name){
   if(!Number.isSafeInteger(entry.amount+b.amount))throw Error('Revisa los límites de los presupuestos.');
   entry.amount+=b.amount;return false;
  });
+}
+
+// Pending and upcoming entries in the selected month. Transfers are internal.
+export function scheduledMonth(s,m){
+ if(!validMonth(m))throw Error('Mes no válido.');
+ const recorded=new Set(s.transactions.map(t=>t.id)),result={income:0,expense:0,transfer:0,count:0};
+ for(const r of s.recurring){
+  if(!r.active)continue;
+  const skipped=new Set(r.skipped||[]);
+  for(const date of dueDates(r,monthEnd(m),m+'-01')){
+   if(skipped.has(date)||recorded.has(occurrenceId(r,date)))continue;
+   result[r.type]+=r.amount;result.count++;
+   if(!Number.isSafeInteger(result[r.type]))throw Error('Revisa los importes programados.');
+  }
+ }
+ return result;
 }

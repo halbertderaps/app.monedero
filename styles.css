@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:094 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:095 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -853,7 +853,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .card-design [hidden]{display:none!important}
 @media(max-width:365px){.finish-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card-brand strong{font-size:15px}.payment-info{padding:11px}}
 
-/* Account identities · 0.9.3 DEV */
+/* Account identities · 0.9.4 DEV */
 .account-branded{position:relative;overflow:hidden;border-top:3px solid var(--account-brand);padding:19px 20px 17px}
 .account-branded .head{gap:12px}
 .account-brand-mark{width:50px;height:50px;flex:none;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:var(--account-brand);background:var(--paper);background:color-mix(in srgb,var(--account-brand) 12%,var(--surface,#fff));border:1px solid color-mix(in srgb,var(--account-brand) 30%,transparent);font-weight:820}
@@ -1110,3 +1110,121 @@ dialog.calc-pad[open]{width:min(410px,calc(100% - 16px));max-height:calc(100dvh 
 .calc-grid button[data-key="0"]{grid-column:span 2}
 .calc-grid button:active{transform:scale(.96);opacity:.75}
 @media(max-height:490px){dialog.calc-pad[open]{padding:6px 12px;gap:4px}.calc-display{padding:3px 8px}.calc-grid{gap:4px;grid-template-rows:repeat(5,10dvh)}.calc-display div{font-size:20px}}
+
+/* 0.9.4 · Visual language */
+:root{--surface-edge:19px;--control-edge:13px;--ease-ui:cubic-bezier(.18,.76,.26,1);--time-ui:210ms;--tint-ink:var(--ink)}
+html[data-motion=fast]{--time-ui:130ms}
+:where(body,body *){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html body :is(.figure-text,input,textarea,[contenteditable=true],.calc-display div,.calc-display output){-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default}
+mon-figure{display:inline;font:inherit;color:inherit;letter-spacing:inherit;font-variant-numeric:tabular-nums}
+.main :is(.panel,.metric,.goal-card,.account-branded,.payment-tile,.account-detail-hero,.mobile-pay-card,.payroll-hero,.agenda-rows,.agenda-forecast){border-radius:var(--surface-edge)}
+.main .panel-head h2,dialog .modal-head h2,.main .pref-panel h2{letter-spacing:-.032em;line-height:1.2}
+:is(.main,dialog) :is(.button:not(.iconbtn),select,input:not([type=checkbox],[type=radio],[type=color]),textarea){border-radius:var(--control-edge)}
+:is(.main,dialog) .button .ico{flex-shrink:0}
+:is(.main,dialog) :is(.amount,.big,.list-value,.detail-hero-balance,.money-input,.schedule-balance,.agenda-stats){font-variant-numeric:tabular-nums}
+button,summary,select{cursor:pointer}
+body,.main :is(.panel,.metric,.account-branded,.goal-card),.mobile-nav{transition:color var(--time-ui),background-color var(--time-ui),border-color var(--time-ui)}
+button,.button,.period-jump,.goal-symbol,.agenda-rule summary>.ico{transition:background-color var(--time-ui),color var(--time-ui),scale 120ms var(--ease-ui),rotate var(--time-ui) var(--ease-ui)}
+button:not(:disabled):active,.button:not(:disabled):active{scale:.965}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@keyframes rise-soft{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+@keyframes grow-bar{from{transform:scaleY(.08);opacity:.45}to{transform:scaleY(1);opacity:1}}
+.agenda-rule[open]>.agenda-body,.agenda-paused[open]>.agenda-rows,.pref-fold[open]>.pref-inside,.pay-fold[open]>:not(summary){animation:rise-soft var(--time-ui) var(--ease-ui)}
+.detail-chart-track i,.salary-chart-track i{transform-origin:bottom;animation:grow-bar var(--time-ui) var(--ease-ui)}
+/* Period navigation */
+.month-control .period-jump{display:grid;place-items:center;min-height:42px;padding:0 3px;color:inherit;border:0;background:transparent;white-space:nowrap;font:inherit}
+.detail-period{display:flex;flex-direction:column;justify-content:center;align-items:center;margin:15px 0 11px;gap:4px}
+.period-tabs,.agenda-tabs{display:flex;align-items:stretch;width:100%;max-width:490px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);gap:2px}
+.period-tabs button,.agenda-tabs button{flex:1;min-width:0;background:transparent;border:0;border-radius:11px;color:var(--muted);font:inherit;font-size:13px;font-weight:550;min-height:36px;padding:4px}
+:is(.period-tabs,.agenda-tabs) button[aria-pressed=true]{color:var(--ink);background:var(--surface);box-shadow:0 1px 5px #10141b16;font-weight:650}
+.detail-period .detail-date-range{width:min(100%,520px);margin-top:8px}
+.main :is(.detail-period,.agenda-cap) .month-control,.main .payroll-hero .payroll-year-control{display:flex;align-items:center;justify-content:center;background:transparent;border:none;box-shadow:none;padding:0;margin:0;gap:1px;width:max-content;max-width:100%;min-width:0;flex:0 1 auto;color:var(--ink)}
+.main :is(.detail-period,.agenda-cap,.payroll-year-control) .iconbtn{background:transparent;box-shadow:none;border:0;color:inherit;min-width:40px;width:40px;height:42px;min-height:42px;padding:0}
+.main :is(.detail-period,.agenda-cap,.payroll-year-control) .iconbtn .ico{width:17px;height:17px;stroke-width:1.8}
+.main :is(.detail-period,.agenda-cap) .month-control strong{font-size:14px;font-weight:600;min-width:118px;color:inherit}
+.main .payroll-hero .payroll-year-control{color:#fff;align-self:center;gap:4px;touch-action:pan-y}
+.main .payroll-hero .payroll-year-control select{appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;min-width:52px;width:60px;color:#fff;padding:0;min-height:42px;letter-spacing:.015em;font-size:16px;background:none;border:0;box-shadow:none}
+.payroll-hero{align-items:center;text-align:center}
+/* Account identity */
+.account-branded[data-custom=true],.account-preview{
+ background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--account-brand) 28%,transparent),transparent 65%),linear-gradient(145deg,color-mix(in srgb,var(--account-brand) 9%,var(--surface)),var(--surface) 80%);
+ border:1px solid color-mix(in srgb,var(--account-brand) 36%,var(--line));
+ box-shadow:inset 0 1px 0 #ffffff17,0 5px 16px -11px color-mix(in srgb,var(--account-brand) 55%,transparent)}
+.account-branded[data-custom=true] :is(.account-brand-mark,.tag,.account-head-actions .iconbtn:not(.favorite-active)),.home-account[data-custom=true] .account-brand-mark,.account-preview span{
+ background:color-mix(in srgb,var(--account-brand) 14%,var(--surface));color:color-mix(in srgb,var(--account-brand) 36%,var(--ink));border-color:color-mix(in srgb,var(--account-brand) 30%,var(--line))}
+.account-branded[data-custom=true] .account-card-bottom .primary{background:color-mix(in srgb,var(--account-brand) 38%,#151c27);color:white;border-color:transparent}
+.account-detail-hero[data-custom=true]{background:radial-gradient(ellipse at 95% -20%,color-mix(in srgb,var(--detail-accent) 60%,#111821),transparent 73%),linear-gradient(130deg,#141a22,color-mix(in srgb,var(--detail-accent) 34%,#111820));color:white;box-shadow:0 9px 24px -16px var(--detail-accent)}
+.account-detail-hero[data-custom=true]::after{opacity:.12}
+.detail-chart .detail-chart-track i:not(.negative){background:linear-gradient(to top,color-mix(in srgb,var(--chart-color) 45%,var(--ink)),color-mix(in srgb,var(--chart-color) 74%,var(--ink)))}
+.account-preview{display:flex;gap:12px;align-items:center;border-radius:16px;padding:16px;overflow-wrap:anywhere}
+.account-preview span{display:grid;place-items:center;border-radius:13px;width:43px;height:43px;flex-shrink:0}
+.home-account[data-custom=true]{border-inline-start:3px solid var(--account-brand);padding-inline-start:10px}
+/* Compact schedule */
+.agenda{display:grid;gap:15px;min-width:0}
+.main .agenda-title{margin:0;flex-wrap:nowrap;gap:7px}
+.agenda-title h2{font-size:clamp(16px,4.7vw,21px)}
+.agenda-title .button{flex:none;padding:9px 11px}
+.agenda h3,.agenda-paused>summary{font-size:14px;font-weight:650;letter-spacing:-.015em;margin:0 2px 8px;line-height:1.35}
+.agenda .review-heading{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;color:var(--review);text-transform:uppercase;letter-spacing:.05em;font-size:13px}
+.agenda-review .review-heading span{background:var(--review-tint);padding:3px 7px;border-radius:20px}
+.agenda-review .agenda-rows{border-color:var(--review-line)}
+.agenda-review .list-icon{background:var(--review-tint);color:var(--review)}
+.agenda-rows,.agenda-forecast{background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.agenda-rule+.agenda-rule{border-top:1px solid var(--line)}
+.agenda-rule>summary{list-style:none;display:grid;grid-template-columns:34px minmax(0,1fr) auto 15px;gap:10px;align-items:center;padding:11px 15px;min-height:64px;touch-action:pan-y}
+.agenda-rule summary::-webkit-details-marker{display:none}
+.agenda-rule summary>.ico{color:var(--muted);width:15px}
+.agenda-rule[open] summary>.ico{rotate:90deg}
+.agenda-rule[open] summary{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.agenda-rule summary .list-icon{height:34px;width:34px;border-radius:12px}
+.agenda-name,.agenda-info,.agenda-stats>div{display:grid;gap:3px;min-width:0}
+.agenda-name strong,.agenda-rule summary b{font-size:14px;font-weight:620;letter-spacing:-.02em}
+.agenda-rule summary b{font-variant-numeric:tabular-nums;max-width:34vw;overflow-wrap:anywhere}
+.agenda-name>*{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.agenda-rule[open] .agenda-name>*{white-space:normal;overflow-wrap:anywhere}
+.agenda small{font-size:12px;color:var(--muted)}
+.agenda-body{padding:10px 14px 14px;display:grid;gap:10px;font-size:13px}
+.agenda-body .schedule-actions.rule-card-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0;padding:0}
+.agenda-body .schedule-actions.rule-card-actions .button{display:flex;align-items:center;justify-content:center;padding:7px 3px;min-height:42px;gap:4px;font-size:12px}
+.agenda-forecast{padding:6px 16px 13px}
+.agenda-cap{display:flex;align-items:center;justify-content:space-between;font-size:14px;flex-wrap:wrap}
+.agenda-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding:11px 0;margin:2px 0 8px;gap:8px}
+.agenda-stats b{font-size:clamp(14px,3.8vw,18px);overflow-wrap:anywhere;letter-spacing:-.03em}
+.agenda-forecast>small{font-size:11px}
+.agenda-paused summary{min-height:40px;padding:10px 0}
+@media(max-width:540px){
+ .agenda-rule>summary{padding:10px 11px;gap:7px;grid-template-columns:32px minmax(0,1fr) auto 13px}
+ .agenda-body .schedule-actions.rule-card-actions .button{flex-direction:column;font-size:11px}
+ .agenda .agenda-tabs button{font-size:12px}
+ .agenda-cap .month-control .iconbtn{min-width:32px;width:32px}
+ .main .agenda-cap .month-control strong{min-width:100px;font-size:13px}
+ .agenda-forecast{padding-inline:11px}
+ .agenda-title .button .ico{display:none}
+}
+@media(max-width:365px){.agenda-cap>strong{display:none}.agenda-cap{justify-content:center}.agenda-rule>summary{grid-template-columns:minmax(0,1fr) auto 13px}.agenda-rule summary .list-icon{display:none}}
+/* Settings and goals */
+.pref-page .pref-choice select{background:var(--paper);box-shadow:none;border:1px solid var(--line);color:var(--ink);font-weight:550}
+.ios-toggle{position:relative;display:block;width:50px;height:30px;flex:none;border:0;background:color-mix(in srgb,var(--muted) 30%,transparent);border-radius:30px}
+.ios-toggle::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0002;transition:transform var(--time-ui) var(--ease-ui)}
+.ios-toggle[aria-checked=true]{background:#238260}
+.ios-toggle[aria-checked=true]::after{transform:translateX(20px)}
+.goal-symbol,.symbol-grid label span{display:grid;place-items:center;border-radius:15px;border:1px solid color-mix(in srgb,var(--symbol) 30%,var(--line));background:color-mix(in srgb,var(--symbol) 14%,var(--surface));color:color-mix(in srgb,var(--symbol) 38%,var(--ink))}
+.goal-symbol{width:48px;height:48px}
+.goal-symbol .ico,.symbol-grid .ico{width:23px;height:23px}
+.goal-card .progress i{background:color-mix(in srgb,var(--symbol) 70%,var(--ink))}
+.symbol-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.symbol-grid label{position:relative;cursor:pointer;min-width:0}
+.symbol-grid label input{position:absolute;width:1px;height:1px;opacity:0}
+.symbol-grid label span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;height:72px;background:var(--paper);border-color:var(--line);color:var(--muted);font-size:11px;font-weight:550}
+.symbol-grid label input:checked+span{background:color-mix(in srgb,var(--symbol) 15%,var(--surface));color:var(--ink);border-color:currentColor}
+.symbol-grid label input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:370px){.symbol-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+html[data-motion=reduce] *,html[data-motion=reduce] *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.agenda .agenda-tabs{margin-inline:auto}
+.agenda .agenda-review,.agenda .agenda-block,.agenda .agenda-paused,.agenda .agenda-forecast,.agenda .agenda-rows{min-width:0}
+.agenda-rule summary{overflow-wrap:anywhere}
+.agenda .agenda-body .review-actions .button{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:415px){.agenda .review-actions .button .ico{display:none}.agenda .review-actions .button{padding-inline:3px;font-size:12px}}
+.main .month-control .period-jump strong{text-transform:capitalize}
+.account-branded[data-custom=true] .account-spark svg{color:color-mix(in srgb,var(--account-brand) 68%,var(--ink))}
