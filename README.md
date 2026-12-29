@@ -1,6 +1,13 @@
-# MONEDERO — v0.9.0 DEV
+# MONEDERO — v0.9.1 DEV
 
 Aplicación financiera personal PWA en castellano (EUR), sin cuenta, backend, dependencias remotas ni costes de infraestructura propios. Diseño responsive; zoom por gestos desactivado donde el navegador lo permite; paleta monocromática en grafito y gris acero, ilustración fotográfica original e icono incluidos en el proyecto. Los datos iniciales están vacíos. Hay una demostración independiente con datos ficticios que no modifica la base real.
+
+## 0.9.1 DEV — gastos compartidos y orden horario
+
+- En Movimientos → Compartidos, elige Nuevo gasto, introduce concepto y total, comprueba el medio de pago y añade una fila por cada persona aparte de ti. Los nombres son opcionales. Se mantiene el reparto personalizado y se retira la agenda de contactos de la interfaz. Las copias anteriores siguen siendo compatibles.
+- Los liquidados quedan plegados. La papelera permite eliminar el cargo y su reparto tras confirmar, incluso con cobros. Puedes conservar los reembolsos como ingresos ordinarios o eliminar también los manuales. Los cobros vinculados o conciliados se conservan. Desvincular mantiene todos los movimientos.
+- Fecha y hora descendentes en Inicio, Movimientos y detalle de cuenta. La hora se puede editar en los registros manuales. Los que carecen de hora se muestran al final de su día por orden inverso de registro. Los extractos admiten horas en columna separada o junto a la fecha. Exportación CSV con columna Hora.
+- Actualización incremental sobre 0.9.0 DEV. Los datos locales siguen en el esquema 1.
 
 ## 0.9.0 DEV — experiencia de uso
 
@@ -102,7 +109,7 @@ Abre http://localhost:8080 en el navegador. En Windows, si Python está instalad
 ```bash
 git init -b main
 git add .
-git commit -m "MONEDERO v0.9.0 DEV"
+git commit -m "MONEDERO v0.9.1 DEV"
 git remote add origin https://github.com/TU_USUARIO/app.monedero.git
 git push -u origin main
 ```

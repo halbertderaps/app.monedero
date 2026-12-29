@@ -1,5 +1,12 @@
 # Historial de versiones
 
+## 0.9.1 DEV — gastos compartidos y orden horario
+
+- En Movimientos → Compartidos, elige Nuevo gasto, introduce concepto y total, comprueba el medio de pago y añade una fila por cada persona aparte de ti. Los nombres son opcionales. Se mantiene el reparto personalizado y se retira la agenda de contactos de la interfaz. Las copias anteriores siguen siendo compatibles.
+- Los liquidados quedan plegados. La papelera permite eliminar el cargo y su reparto tras confirmar, incluso con cobros. Puedes conservar los reembolsos como ingresos ordinarios o eliminar también los manuales. Los cobros vinculados o conciliados se conservan. Desvincular mantiene todos los movimientos.
+- Fecha y hora descendentes en Inicio, Movimientos y detalle de cuenta. La hora se puede editar en los registros manuales. Los que carecen de hora se muestran al final de su día por orden inverso de registro. Los extractos admiten horas en columna separada o junto a la fecha. Exportación CSV con columna Hora.
+- Actualización incremental sobre 0.9.0 DEV. Los datos locales siguen en el esquema 1.
+
 ## 0.9.0 DEV — experiencia de uso
 
 - Cabeceras de 132 px en móvil y 138 px en tableta y escritorio. Título y subtítulo centrados, periodo independiente con flechas y fotografías originales.

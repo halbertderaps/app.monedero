@@ -9,7 +9,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  const modalForm={elements:inputs,dataset:{},submission:{},querySelector(q){return q==='[type=submit]'?submitButton:fieldMock},querySelectorAll(q){return q==='#earnings .salary-row'?salaryRows:[]},addEventListener(type,fn){modalEvents[type]=fn}};
  const NativeFormData=globalThis.FormData;globalThis.FormData=class{constructor(f){this.data=Object.entries(f.submission||{})}[Symbol.iterator](){return this.data[Symbol.iterator]()}};
  const submit=async data=>{modalForm.submission=data;meta.textContent='';await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,false,meta.textContent||'El formulario debe cerrarse al guardar')};
- const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'091'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
+ const classes=new Set(),styles=new Map(),restored=[];const root={dataset:{release:'092'},classList:{add(x){classes.add(x)},remove(x){classes.delete(x)}}};
  const body={style:{setProperty(k,v){styles.set(k,v)},removeProperty(k){styles.delete(k)}}};
  globalThis.document={querySelector(q){return q==='#app'?app:q==='#toast'?toast:q==='#modal'?dialog:q==='#modal-form'?modalForm:meta},querySelectorAll(){return[]},documentElement:root,body,addEventListener(type,fn){(handlers[type]??=[]).push(fn)}};
  globalThis.window={scrollY:240,addEventListener(){},scrollTo(o){restored.push(o.top)},confirm:()=>true};
@@ -116,7 +116,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
   const sidebar=app.innerHTML.match(/<aside class="sidebar"[^]*?<\/aside>/)?.[0];
   assert.ok(header&&sidebar,page);
   for(const area of [header,sidebar]){
-   assert.doesNotMatch(area,/MONEDERO|Finanzas personales|release-mark|class="version"|v0\.9\.0/);
+   assert.doesNotMatch(area,/MONEDERO|Finanzas personales|release-mark|class="version"|v0\.9\.1/);
   }
   assert.doesNotMatch(header,/brand-home|icon-192\.png/);
   assert.match(header,/<div class="section-heading"><h1>[^<]+<\/h1><p class="sub">/);
@@ -125,7 +125,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
   assert.doesNotMatch(sidebar,/brand-home|icon-192\.png/);
   assert.match(sidebar,/data-action="nav:home"/);
   assert.match(app.innerHTML,/<nav class="mobile-nav"[^>]*>[^]*?data-action="nav:home"/);
-  if(page==='settings')assert.match(app.innerHTML,/0\.9\.0 DEV · Datos locales/);
+  if(page==='settings')assert.match(app.innerHTML,/0\.9\.1 DEV · Datos locales/);
  }
  await ui.handle('move-tab:recurring');assert.match(app.innerHTML,/Movimientos programados/);assert.match(app.innerHTML,/Aportación mensual a vivienda/);
  assert.equal((app.innerHTML.match(/class="schedule-actions rule-card-actions"/g)||[]).length,2);
@@ -147,7 +147,7 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  await ui.handle('nav:payroll');assert.match(app.innerHTML,/mobile-payroll/);assert.match(app.innerHTML,/Ingresar líquido/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Ingresar líquido de nómina/);await submit({account:'bank',date:(await import('../core.mjs')).today()});assert.match(app.innerHTML,/Cambiar cuenta/);await ui.handle('pay-link:p1');assert.match(dialog.innerHTML,/Cambiar cuenta de ingreso/);await submit({account:'save',date:(await import('../core.mjs')).today()});await ui.handle('pay-tab:pending');assert.match(app.innerHTML,/Juicios/);await ui.handle('pay-tab:year');assert.match(app.innerHTML,/Desglose de conceptos/);assert.match(app.innerHTML,/Retenciones y cotizaciones/);assert.match(app.innerHTML,/Observatorio salarial/);assert.equal((app.innerHTML.match(/data-action="pay-month:/g)||[]).length,12);
  // Exercise actual form submit handlers against the isolated fictitious ledger.
  const C=await import('../core.mjs');const date=C.today();
- await ui.handle('nav:accounts');assert.doesNotMatch(app.innerHTML,/v0\.9\.0/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);assert.match(app.innerHTML,/class="account-brand-mark/);assert.match(app.innerHTML,/class="spark-line"/);await ui.handle('hide');assert.match(app.innerHTML,/Oculto por privacidad/);assert.doesNotMatch(app.innerHTML,/class="spark-line"/);await ui.handle('hide');await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');assert.match(dialog.innerHTML,/name="brandMode"/);assert.match(dialog.innerHTML,/name="logoFile"/);await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
+ await ui.handle('nav:accounts');assert.doesNotMatch(app.innerHTML,/v0\.9\.1/);assert.match(app.innerHTML,/Previsión de cargo/);assert.match(app.innerHTML,/account-favorite:bank/);assert.match(app.innerHTML,/class="account-brand-mark/);assert.match(app.innerHTML,/class="spark-line"/);await ui.handle('hide');assert.match(app.innerHTML,/Oculto por privacidad/);assert.doesNotMatch(app.innerHTML,/class="spark-line"/);await ui.handle('hide');await ui.handle('account-favorite:save');assert.match(app.innerHTML,/account-favorite:save[^>]*aria-pressed="true"/);await ui.handle('account-new');assert.match(dialog.innerHTML,/name="brandMode"/);assert.match(dialog.innerHTML,/name="logoFile"/);await submit({name:'Cuenta auditada',type:'bank',institution:'Prueba',opening:'100,00',color:'#58677b'});assert.match(app.innerHTML,/Cuenta auditada/);
  const preview={innerHTML:''},bankLabel={querySelector:()=>meta},gridStyle={style:{setProperty(){}}};
  const originalQuery=modalForm.querySelector;
  modalForm.querySelector=q=>q==='[data-card-preview]'?preview:q==='.match-bank'?bankLabel:q==='.finish-grid'?gridStyle:originalQuery(q);
@@ -191,11 +191,13 @@ test('las ocho pantallas generan contenido con datos ficticios y sin errores de 
  let partRows=[];const partAmount={value:'90,00',disabled:false};
  modalForm.querySelector=q=>q==='#split-own'||q==='#split-other'?sharedFields:oldQuery.call(modalForm,q);
  modalForm.querySelectorAll=q=>q==='[data-part]'?partRows:oldAll.call(modalForm,q);
- await ui.handle('shared-new');assert.match(dialog.innerHTML,/Método de reparto/);const partId=dialog.innerHTML.match(/data-part="([^"]+)"/)[1];partRows=[{dataset:{part:partId},querySelector(){return partAmount}}];
- modalForm.submission={description:'Cena compartida auditada',date,amount:'120,00',account:'bank',category:'Otros',card:'',notes:'',method:'custom',['name-'+partId]:'Ana',['amount-'+partId]:'90,00',remember:'on'};
+ await ui.handle('shared-new');assert.match(dialog.innerHTML,/Método de reparto/);assert.doesNotMatch(dialog.innerHTML+app.innerHTML,/contactos frecuentes|shared-contacts|data-split-contact/i);assert.match(dialog.innerHTML,/name="time"/);const partId=dialog.innerHTML.match(/data-part="([^"]+)"/)[1];partRows=[{dataset:{part:partId},querySelector(){return partAmount}}];
+ modalForm.submission={description:'Cena compartida auditada',date,time:'18:05',amount:'120,00',source:'bank',category:'Otros',card:'',notes:'',method:'custom',['name-'+partId]:'Ana',['amount-'+partId]:'90,00'};
  await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,true);assert.match(dialog.innerHTML,/Cena compartida auditada/);assert.match(app.innerHTML,/90,00/);assert.match(dialog.innerHTML,/Registrar cobro/);
  const gid=dialog.innerHTML.match(/data-action="shared-pay:([^:"]+):/)[1];
  await ui.handle('shared-pay:'+gid+':'+partId);modalForm.submission={account:'save',date,amount:'30,00',notes:''};await modalForm.onsubmit({preventDefault(){}});assert.equal(dialog.open,true);assert.match(dialog.innerHTML,/60,00/);assert.match(dialog.innerHTML,/Historial de cobros/);
+ assert.match(app.innerHTML,/18:05/);assert.match(app.innerHTML,/shared-delete:/);
+ await ui.handle('shared-delete:'+gid);assert.match(dialog.innerHTML,/Conservar como ingresos/);assert.match(dialog.innerHTML,/Eliminar también estos cobros/);
  await ui.handle('modal-close');await ui.handle('move-tab:history');assert.match(app.innerHTML,/Reembolso/);assert.match(app.innerHTML,/Ver reparto/);
  await ui.handle('nav:accounts');assert.match(app.innerHTML,/Pendiente de recibir/);
  modalForm.querySelector=oldQuery;modalForm.querySelectorAll=oldAll;

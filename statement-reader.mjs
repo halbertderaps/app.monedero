@@ -1,6 +1,6 @@
-// RELEASE:091
+// RELEASE:092
 // Local, bounded reader of bank statements. No network, formulas/macros or embedded objects are executed.
-import {cents,validDate} from './core.mjs?v=091';
+import {cents,validDate} from './core.mjs?v=092';
 const MAX_FILE=15*1024*1024,MAX_EXPANDED=40*1024*1024,MAX_ROWS=5000,MAX_COLS=128,MAX_CELLS=250000;
 const bad=(message='El archivo Excel está dañado o utiliza un formato no compatible.')=>{throw Error(message)};
 const dv=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
@@ -111,12 +111,26 @@ function readCSV(b){
  const candidates=[];for(const d of [';','\t',',']){try{const rows=parse(d);if(rows.some((r,i)=>i<100&&header(r)))candidates.push({rows,date1904:false})}catch{}}
  if(!candidates.length)bad('No se reconocen las columnas del CSV. Necesitas fecha, concepto e importe.');return candidates;
 }
-const choices={date:['fecha operacion','fecha movimiento','fecha','date','booking date','transaction date','fecha contabilizacion','fecha contable'],valueDate:['fecha valor','value date'],description:['concepto','descripcion','movimiento','detalle','description','concept','beneficiario comercio','comercio'],amount:['importe eur','importe','amount','cantidad','importe euros','importe e','importe moneda eur'],debit:['cargo','cargos','debe','debit','importe cargo'],credit:['abono','abonos','haber','credit','importe abono'],balance:['saldo','saldo eur','saldo disponible','balance']};
+const choices={time:['hora','hora operacion','hora movimiento','time'],date:['fecha y hora','fecha hora','fecha operacion','fecha movimiento','fecha','date','booking date','transaction date','fecha contabilizacion','fecha contable'],valueDate:['fecha valor','value date'],description:['concepto','descripcion','movimiento','detalle','description','concept','beneficiario comercio','comercio'],amount:['importe eur','importe','amount','cantidad','importe euros','importe e','importe moneda eur'],debit:['cargo','cargos','debe','debit','importe cargo'],credit:['abono','abonos','haber','credit','importe abono'],balance:['saldo','saldo eur','saldo disponible','balance']};
 function header(row){const n=Array.from(row||[],norm),map={};for(const [k,vs] of Object.entries(choices))map[k]=n.findIndex(x=>vs.includes(x));
  return map.date>=0&&map.description>=0&&(map.amount>=0||map.debit>=0&&map.credit>=0)?map:null}
+function statementTime(d,clock){
+ const separate=clock!=null&&String(clock).trim()!=='';
+ const raw=separate?clock:d;
+ if(typeof raw==='number'){
+  if(!separate&&Number.isInteger(raw))return '';
+  if(raw<0||separate&&raw>=1)bad('Hora no válida.');
+  const seconds=Math.min(86399,Math.round((raw%1)*86400));
+  return new Date(seconds*1000).toISOString().slice(11,19);
+ }
+ const m=String(raw).trim().match(/(?:^|[ T])(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
+ if(!m&&!separate)return '';
+ if(!m||+m[1]>23)bad('Hora no válida.');
+ return m[1].padStart(2,'0')+':'+m[2]+(m[3]?':'+m[3]:'');
+}
 function parseDate(v,date1904=false){
  if(typeof v==='number'){if(!Number.isFinite(v)||v<1||v>2958465)bad('Fecha Excel no válida.');const days=Math.floor(v),base=date1904?Date.UTC(1904,0,1):Date.UTC(1899,11,30),d=new Date(base+(days+(!date1904&&days<60?1:0))*86400000).toISOString().slice(0,10);if(validDate(d))return d}
- const s=String(v??'').trim();if(validDate(s))return s;const m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);if(m){const d=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');if(validDate(d))return d}bad('Fecha no válida: utiliza dd/mm/aaaa o aaaa-mm-dd.');
+ const s=String(v??'').trim().replace(/[ T](?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/,'');if(validDate(s))return s;const m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);if(m){const d=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');if(validDate(d))return d}bad('Fecha no válida: utiliza dd/mm/aaaa o aaaa-mm-dd.');
 }
 function parseMoney(v,optional=false){if(v===undefined||v===null||String(v).trim()===''){if(optional)return 0;bad('Hay un importe vacío.')}if(typeof v==='number'){const n=Math.round(v*100);if(!Number.isFinite(v)||!Number.isSafeInteger(n)||Math.abs(v*100-n)>0.0001)bad('Importe con más de dos decimales.');return n}return cents(String(v).replace(/\bEUR\b|€/gi,'').trim())}
 function scrub(text){return String(text??'').replace(/\b[A-Z]{2}\d{2}(?:[ -]?\d){12,30}\b/gi,'[IBAN]').replace(/\b(?:\d[ -]?){13,19}\b/g,'[referencia]').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,500)}
@@ -130,7 +144,7 @@ function interpret(sheets,format){
    try{const date=parseDate(d,sheet.date1904),valueDate=map.valueDate>=0&&data[map.valueDate]!==undefined&&String(data[map.valueDate]).trim()?parseDate(data[map.valueDate],sheet.date1904):'';
     let amount;if(map.amount>=0)amount=parseMoney(data[map.amount]);else{const credit=Math.abs(parseMoney(data[map.credit],true)),debit=Math.abs(parseMoney(data[map.debit],true));if(credit&&debit)bad('La fila contiene simultáneamente cargo y abono.');amount=credit-debit}
     const balance=map.balance>=0&&data[map.balance]!==undefined&&String(data[map.balance]).trim()!==''?parseMoney(data[map.balance]):null;
-    if(!desc)bad('Falta el concepto.');if(!amount){skipped++;continue}rows.push({index:i+1,date,valueDate,description:desc,amount,balance});
+    if(!desc)bad('Falta el concepto.');if(!amount){skipped++;continue}const time=statementTime(d,data[map.time]);rows.push({index:i+1,date,...(time?{time}:{}),valueDate,description:desc,amount,balance});
    }catch(e){bad('Fila '+(i+1)+': '+e.message)}
   }
   if(!rows.length)bad('No hay movimientos en el archivo.');if(rows.length>MAX_ROWS)bad('Máximo '+MAX_ROWS+' movimientos por importación.');

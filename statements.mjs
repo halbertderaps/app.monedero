@@ -1,5 +1,5 @@
-// RELEASE:091
-import * as C from './core.mjs?v=091';
+// RELEASE:092
+import * as C from './core.mjs?v=092';
 export const normalizeConcept=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const dayDiff=(a,b)=>Math.abs(Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000;
 export function impact(t,id){if(t.account===id)return t.type==='expense'||t.type==='transfer'?-t.amount:t.amount;if(t.type==='transfer'&&t.to===id)return t.amount;return 0}
@@ -43,7 +43,7 @@ export function saveStatementRule(s,pattern,category,type='expense',id=''){
  s.statementRules=s.statementRules.filter(r=>r.id!==next.id&&!(r.type===type&&r.pattern===pattern)).concat(next);return next;
 }
 export function removeStatementRule(s,id){s.statementRules=(s.statementRules||[]).filter(x=>x.id!==id)}
-const snapshot=t=>JSON.stringify([t.id,t.type,t.date,t.account,t.to||'',t.card||'',t.amount,t.description||'',t.category||'',t.notes||'',t.origin||'',t.originId||'']);
+const snapshot=t=>JSON.stringify([t.id,t.type,t.date,t.account,t.to||'',t.card||'',t.amount,t.description||'',t.category||'',t.notes||'',t.origin||'',t.originId||'',...(t.time?[t.time]:[])]);
 const activeImports=s=>(s.statementImports||[]).filter(b=>!b.reversed);
 function addIndex(map,key,value){if(!map.has(key))map.set(key,[]);map.get(key).push(value)}
 function knownEntry(index,txById,account,row){
@@ -152,6 +152,7 @@ function commitStatementDraft(s,account,report,selections){
   else if(op==='payroll'){const p=s.payrolls.find(x=>x.id===id);if(!p||p.account||C.payrollTotal(p).net!==row.amount)throw Error('La nómina ya no coincide.');restore={kind:'payroll',id,account:p.account||'',date:p.date||''};C.savePayroll(s,{...p,account,date:row.date});t=s.transactions.find(x=>x.id==='pay-'+id);created=true}
   else throw Error('Acción de conciliación no admitida.');
   if(!t||used.has(t.id)||impact(t,account)!==row.amount)throw Error('No puedes vincular dos filas al mismo movimiento de la cuenta.');
+  if(created&&row.time&&!t.time){t.time=row.time;C.validateTx(s,t)}
   used.add(t.id);batch.entries.push({key:row.key,date:row.date,amount:row.amount,txId:t.id,created,action:op,snapshot:snapshot(t),restore});
   if(selection.remember&&op==='new'&&t.type!=='adjustment')saveStatementRule(s,row.pattern,category,row.amount>0?'income':'expense');
  }
