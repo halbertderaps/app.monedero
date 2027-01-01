@@ -1,5 +1,5 @@
-// RELEASE:095
-import * as C from './core.mjs?v=095';
+// RELEASE:096
+import * as C from './core.mjs?v=096';
 export const normalizeConcept=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const dayDiff=(a,b)=>Math.abs(Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000;
 export function impact(t,id){if(t.account===id)return t.type==='expense'||t.type==='transfer'?-t.amount:t.amount;if(t.type==='transfer'&&t.to===id)return t.amount;return 0}
@@ -75,7 +75,7 @@ export function previewStatement(s,account,report){
  const counterpartAccounts=C.accountList(s).filter(x=>x.id!==account&&['bank','cash','savings','investment','credit'].includes(x.type));
  const payrollCandidates=a.type==='credit'?[]:s.payrolls.filter(p=>!p.account).map(p=>({p,net:C.payrollTotal(p).net}));
  const sharedCandidates=a.type==='credit'?[]:(s.sharedExpenses||[]).map(g=>({g,info:C.sharedDetails(s,g)}));
- const recurringByDate=new Map(),activeRules=(s.recurring||[]).filter(r=>r.active&&(r.account===account||r.type==='transfer'&&r.to===account));
+ const recurringByDate=new Map(),activeRules=(s.recurring||[]).filter(r=>r.active&&(r.account===account||r.type==='transfer'&&r.to===account||r.held?.some(t=>t.account===account||t.to===account)));
  const now=C.today();
  for(const b of activeImports(s))if(b.account===account)for(const e of b.entries)addIndex(knownIndex,e.key,e);
  for(const t of s.transactions){
@@ -117,7 +117,7 @@ export function previewStatement(s,account,report){
    for(const {g,info} of sharedCandidates){if(!info.tx||row.date<info.tx.date)continue;for(const p of info.parts.filter(p=>p.pending>=row.amount)){if(/bizum|reembols|devoluc/.test(n)||n.includes(normalizeConcept(p.name))||p.pending===row.amount)options.push({value:'shared:'+g.id+':'+p.id,label:'Cobro de reparto · '+info.tx.description+' · '+p.name+' ('+C.euros(p.pending)+')'})}}
    if(!known&&!candidates.length&&options.some(o=>/^payroll:|^shared:/.test(o.value))){choice='skip';status='review';reason='Posible nómina o cobro de gasto compartido sin vincular.'}
   }
-  for(const {r,p} of recurringAt(row.date)){if(Math.sign(impact(p.transaction,account))===Math.sign(row.amount)&&(Math.abs(impact(p.transaction,account))===Math.abs(row.amount)||sameConcept(r.description,row.description))){options.push({value:'rule:'+r.id,label:'Registrar vencimiento de regla · '+r.description+' ('+C.euros(r.amount)+')'})}}
+  for(const {r,p} of recurringAt(row.date)){if(Math.sign(impact(p.transaction,account))===Math.sign(row.amount)&&(Math.abs(impact(p.transaction,account))===Math.abs(row.amount)||sameConcept(p.transaction.description,row.description))){options.push({value:'rule:'+r.id,label:'Registrar vencimiento de regla · '+p.transaction.description+' ('+C.euros(p.transaction.amount)+')'})}}
   if(!known&&!candidates.length&&options.some(o=>o.value.startsWith('rule:'))){choice='skip';status='review';reason='Posible vencimiento programado; regístralo desde su regla para evitar duplicados.'}
   if(a.type!=='credit'&&row.amount>0&&!known&&!candidates.length&&/bizum|reembols|devoluc/.test(n)&&status==='new'){choice='skip';status='review';reason='Posible devolución o Bizum. Confirma si es ingreso real o vincúlalo a un reparto.'}
   if(a.type==='credit'&&row.amount>0&&!known&&!candidates.length){choice='skip';status='review';reason='Abono en tarjeta: confirma ajuste o liquidación desde el banco, no ingreso ordinario.'}
@@ -152,7 +152,7 @@ function commitStatementDraft(s,account,report,selections){
   else if(op==='new'){if(!s.categories.includes(category))throw Error('Selecciona una categoría válida.');t=ordinary(row,account,category,a.type==='credit');if(a.type==='credit'&&row.amount<0)t.card=account;C.validateTx(s,t);s.transactions.push(t);created=true}
   else if(op==='transfer'){if(!statementAccount(s,id)||id===account)throw Error('Elige dos cuentas distintas.');t=transfer(row,account,id);C.validateTx(s,t);s.transactions.push(t);created=true}
   else if(op==='pair'){const previous=s.transactions.find(x=>x.id===id);if(!previous||previous.origin||previous.card||!['income','expense'].includes(previous.type)||previous.date!==row.date||previous.account===account||impact(previous,previous.account)!==-row.amount)throw Error('La contraparte ya no es compatible.');restore={kind:'pair',before:structuredClone(previous)};t=transfer(row,account,previous.account,previous.id);C.validateTx(s,t);s.transactions=s.transactions.map(x=>x.id===t.id?t:x)}
-  else if(op==='rule'){const rule=s.recurring.find(x=>x.id===id),ruleAmount=rule?.type==='adjustment'?row.amount:Math.abs(row.amount);const prev=C.previewRecurringDate(s,id,row.date,{amount:ruleAmount,description:row.description.slice(0,160)},C.today());if(prev.processed||impact(prev.transaction,account)!==row.amount||prev.duplicate)throw Error('La regla ya está registrada o existe un movimiento coincidente. Vincula ese movimiento.');C.applyRecurringDate(s,id,row.date,false,C.today(),{amount:ruleAmount,description:row.description.slice(0,160)});t=s.transactions.find(x=>x.id===prev.transaction.id);created=true;restore={kind:'rule'}}
+  else if(op==='rule'){const rule=s.recurring.find(x=>x.id===id),ruleAmount=rule&&C.occurrenceTerms(rule,row.date).type==='adjustment'?row.amount:Math.abs(row.amount);const prev=C.previewRecurringDate(s,id,row.date,{amount:ruleAmount,description:row.description.slice(0,160)},C.today());if(prev.processed||impact(prev.transaction,account)!==row.amount||prev.duplicate)throw Error('La regla ya está registrada o existe un movimiento coincidente. Vincula ese movimiento.');C.applyRecurringDate(s,id,row.date,false,C.today(),{amount:ruleAmount,description:row.description.slice(0,160)});t=s.transactions.find(x=>x.id===prev.transaction.id);created=true;restore={kind:'rule'}}
   else if(op==='shared'){
    const group=s.sharedExpenses.find(g=>g.id===id);
    const allowDuplicate=group&&!C.similarReceipts(s,group,id2,account,row.amount,row.date,row.date).length;

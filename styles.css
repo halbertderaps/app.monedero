@@ -304,7 +304,7 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(650px,
  .rule-edit-dialog [data-movement-type=expense] #tx-card,.rule-edit-dialog [data-movement-type=adjustment] .field:has(select[name=account]){grid-column:1/-1}
 }
 
-/* RELEASE:095 — native-feeling iOS/PWA layout, gestures and overlay isolation */
+/* RELEASE:096 — native-feeling iOS/PWA layout, gestures and overlay isolation */
 html{overscroll-behavior-y:none}
 html.overlay-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-locked body{position:fixed;top:var(--locked-scroll-y,0px);left:0;right:0;width:100%;height:auto;overflow:hidden;overscroll-behavior:none}
@@ -853,7 +853,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
 .card-design [hidden]{display:none!important}
 @media(max-width:365px){.finish-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card-brand strong{font-size:15px}.payment-info{padding:11px}}
 
-/* Account identities · 0.9.4 DEV */
+/* Account identities · 0.9.5 DEV */
 .account-branded{position:relative;overflow:hidden;border-top:3px solid var(--account-brand);padding:19px 20px 17px}
 .account-branded .head{gap:12px}
 .account-brand-mark{width:50px;height:50px;flex:none;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;color:var(--account-brand);background:var(--paper);background:color-mix(in srgb,var(--account-brand) 12%,var(--surface,#fff));border:1px solid color-mix(in srgb,var(--account-brand) 30%,transparent);font-weight:820}
@@ -1228,3 +1228,178 @@ html[data-motion=reduce] *,html[data-motion=reduce] *::after{animation:none!impo
 @media(max-width:415px){.agenda .review-actions .button .ico{display:none}.agenda .review-actions .button{padding-inline:3px;font-size:12px}}
 .main .month-control .period-jump strong{text-transform:capitalize}
 .account-branded[data-custom=true] .account-spark svg{color:color-mix(in srgb,var(--account-brand) 68%,var(--ink))}
+
+/* 0.9.5 · superficies, jerarquía y controles compartidos */
+:root{--bg:#f2f3f6;--ink:#191a20;--surface:#e9eaef;--muted:#595e69;--champagne:#82551c;--positive:#116848;--salary-net:#298564;--warm:linear-gradient(110deg,#f6dfb9,#cfab77)}
+html[data-theme=dark]{--bg:#0d0e11;--paper:#1c1e23;--surface:#292b31;--ink:#f8f8fa;--muted:#adb1bb;--line:#34363c;--champagne:#e8cc9e;--positive:#8ed9b7;--salary-net:#8ed9b7;--salary-gross:#adb1bb;--shadow:none}
+.main .good,.main [data-home-card=income] .big{color:var(--positive)}
+.main .linkbutton,.main .favorite-active,.mobile-nav button.active,html[data-theme=dark] .mobile-nav button.active{color:var(--champagne)}
+html .mobile-nav{background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(20px);border-top:1px solid var(--line);box-shadow:none}
+html .mobile-nav .add-mobile{border-radius:50%;max-width:46px;height:46px;min-height:46px;border:none}
+html[data-theme=dark] .mobile-nav .add-mobile{background:#f8f8fa;color:#141418}
+.main .app-header[data-section]{--art-width:80%;height:124px;min-height:124px;margin-bottom:12px}
+.main .app-header[data-section] .section-heading .sub,.app-header .mobile-header-actions .local-pill{display:none}
+.main .app-header[data-section]:has(.month-control,.payroll-year-control) .topbar>div.section-heading:first-child{top:42%}
+.main .app-header[data-section] .top-actions>:is(.month-control,.payroll-year-control){position:absolute;bottom:15px;left:50%;transform:translateX(-50%);margin:0;gap:0;align-items:center;color:white;background:none;border:0}
+.main .app-header .payroll-year-control :is(select,.iconbtn){appearance:none;color:white;background:transparent;border:none;box-shadow:none;height:44px;text-align:center;text-align-last:center}
+.app-header .payroll-year-control option{background:var(--paper);color:var(--ink)}
+.main .app-header[data-section] .month-control strong{font-size:14px;min-width:118px}
+.main .app-header[data-section]::after{background:linear-gradient(100deg,#101218ee,#14161db3 46%,#10121750)}
+.main .hero[role=button],.recent-row,.mobile-tx,summary{cursor:pointer}
+.home-layout .hero .hero-info{position:relative;z-index:1}
+.home-layout .hero .overline{font-size:14px;letter-spacing:0;text-transform:none;color:#f8f8fa;font-weight:450}
+.home-layout .hero .balance{display:block;margin:4px 0 11px;line-height:1.13}
+.home-layout .hero .tag{background:none;border:none;padding:0;gap:6px;color:#f5f6fa;font-size:13px;font-weight:600}
+.home-layout .hero .tag.good{color:#8ed9b7}
+.home-layout .hero .tag.bad{color:#ffabab}
+.home-layout .hero .trend-strip{position:absolute;width:37%;height:38%;right:5%;bottom:14%;color:#e8cc9e;opacity:1;pointer-events:none}
+.home-layout .hero:after{filter:grayscale(.55) sepia(.28);opacity:.88}
+.home-layout .hero:before{background:linear-gradient(95deg,#181a20 18%,#181a20ed 37%,#12141930)}
+.home-layout .metric .metric-label{justify-content:flex-end;flex-direction:row-reverse;align-items:center;gap:6px;font-size:13px;font-weight:450;min-height:17px}
+.home-layout .metric .bubble{width:16px;height:16px;background:none;border:0;color:var(--muted)}
+.home-layout .metric .bubble .ico{width:15px;height:15px}
+.home-layout .metric .big{display:block;letter-spacing:-.034em;font-variant-numeric:tabular-nums;line-height:1.16;margin:5px 0 0}
+.main :is(.wallet-totals,.history-overview,.pay-totals)>summary,.mini-forecast>summary{font-size:13px;font-weight:550;color:var(--champagne);padding:9px 3px}
+.main .wallet-heading{align-items:center;margin:3px 2px 6px}
+.main .wallet-heading .button{color:var(--champagne);background:none;border:0;box-shadow:none;padding:0 2px;gap:3px;font-size:13px;font-weight:500;min-height:40px}
+.main .wallet-heading .ico{width:15px}
+.main .wallet-rail{align-items:flex-start}
+.main .account-branded:not([data-custom=true]){background:linear-gradient(115deg,color-mix(in srgb,var(--account-brand) 12%,var(--paper)),var(--paper));border:1px solid var(--line)}
+.main .wallet-rail .account-branded{padding:12px 15px;align-items:stretch}
+.main .account-branded .head{margin:0 0 4px;align-items:center}
+.main .account-branded .head h3{margin:0;font-size:16px}
+.account-branded .account-balance-label,.account-branded .head .tiny,.account-branded .account-spark-label{display:none}
+.main .account-branded .amount{font-size:28px;letter-spacing:-.035em;margin:0 0 2px}
+.main .account-branded>.tag{padding:0;background:none;color:var(--muted);font-size:12px;border:0;align-self:start}
+.account-branded .account-spark{margin:4px 0 0;background:none;padding:0;border:none}
+.main .account-branded:not([data-custom=true]) .account-spark svg{color:var(--champagne)}
+.main .account-branded .account-spark svg{height:36px}
+.main .rail-nav{margin:0 auto;justify-content:center;gap:6px;min-height:32px}
+.main .rail-nav span{font-size:0;background:linear-gradient(90deg,var(--champagne),var(--champagne)) var(--rail-at,0%) center/42% 100% no-repeat,var(--line);width:60px;height:3px;border-radius:4px}
+.main .rail-nav .iconbtn{height:35px;min-height:35px;background:none;border:0}
+.main .payment-tile .card-brand{align-items:center;gap:6px}
+.card-brand strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.card-brand .iconbtn{color:white;background:#10111745;border:0}
+.main .payment-info{gap:7px;padding:13px 15px;font-size:13px}
+.payment-usage,.payment-free{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.payment-info small{color:var(--muted)}
+.payment-info .progress>span{background:var(--warm)}
+.option-stack{display:grid;gap:9px}
+.movement-sheet>strong{font-size:30px;letter-spacing:-.04em}
+.movement-sheet p{color:var(--muted);overflow-wrap:anywhere}
+.ledger-controls{position:relative;margin:0 0 10px}
+.ledger-controls>input{width:calc(100% - 52px);height:44px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+.ledger-controls .history-filters{margin:0;border:0}
+.ledger-controls .history-filters summary{position:absolute;top:0;right:0;height:44px;min-width:44px;padding:0;justify-content:center;background:var(--paper);border-radius:14px;border:1px solid var(--line)}
+.ledger-controls .history-filters summary .ico:first-child{margin:0;width:19px}
+.ledger-controls .history-filters summary .ico:last-child{display:none}
+.ledger-controls .history-filters summary small{position:absolute;top:-5px;right:-4px;color:var(--champagne)}
+.ledger-controls .filters{padding-top:10px}
+.main .payroll-overview{display:block;margin:0}
+.main .payroll-overview .payroll-hero{align-items:start;text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:16px;gap:5px;min-height:0;box-shadow:none}
+.main .payroll-hero span{font-size:13px;letter-spacing:0;color:var(--muted);font-weight:450}
+.main .payroll-hero strong{font-size:31px;letter-spacing:-.045em}
+.main .salary-chart .salary-chart-label{font-size:11px;color:var(--muted)}
+.main .payroll-card summary.schedule-head{display:flex;align-items:center;gap:9px;min-height:48px;list-style:none}
+.payroll-card summary::-webkit-details-marker,.entry-more summary::-webkit-details-marker{display:none}
+.payroll-card summary .list-main{flex:1;min-width:0}
+.payroll-card[open] summary>.ico:last-child{transform:rotate(90deg)}
+@media(max-width:850px){
+ .main .app-header[data-section] .mobile-top{left:2px;pointer-events:none}
+ .main .app-header[data-section] .mobile-header-actions{width:100%;justify-content:space-between}
+ .main .app-header[data-section] .mobile-header-actions .iconbtn{pointer-events:auto}
+ .main .home-layout{gap:10px}
+ .main .home-layout .home-widget-content>.hero{min-height:128px;padding:15px 16px;display:flex;align-items:center}
+ .main .home-layout .hero .balance{font-size:clamp(28px,8.5vw,36px)}
+ .main .home-layout .home-widget-content>.metric{min-height:67px;padding:10px 12px;border-radius:17px}
+ .home-layout .metric .big{font-size:clamp(17px,5.25vw,23px)}
+ .home-layout .metric small,.main [data-home-card=recent] .panel-head p,.recent-row .recent-route{display:none}
+ .main [data-home-card=recent] .panel,.main .panel.ledger{padding:0;box-shadow:none;border:none;background:none;overflow:visible}
+ .main [data-home-card=recent] .panel-head{margin:0 3px 4px;min-height:32px}
+ .main :is([data-home-card=recent],.wallet-heading) h2{font-size:18px;letter-spacing:-.035em}
+ .main .recent-row,.main .mobile-tx{background:var(--paper);margin:0;min-height:48px;padding:7px 12px;border-radius:0;border:none;border-bottom:1px solid var(--line);align-items:center}
+ .main .recent-row:not(.recent-row + .recent-row),.main .mobile-tx:not(.mobile-tx + .mobile-tx){border-top-left-radius:17px;border-top-right-radius:17px}
+ .main :is(.recent-row,.mobile-tx):last-child,.main .mobile-tx:has(+.day-total){border-radius:0 0 17px 17px;border-bottom:0}
+ .main :is(.recent-row,.mobile-tx):only-child,.main .day-total+.mobile-tx:not(:has(+.mobile-tx)){border-radius:17px}
+ .main .mobile-transactions,.main .mobile-payroll{gap:0}
+ .main .mobile-tx-main{display:flex;align-items:center;flex-wrap:nowrap;gap:9px;margin:0;min-height:43px}
+ .main :is(.recent-row,.mobile-tx,.payroll-card) .list-icon{flex:0 0 32px;width:32px;height:32px;background:var(--surface);color:var(--ink);border-radius:10px}
+ .main :is(.recent-row,.mobile-tx,.payroll-card) .list-main{flex:1;min-width:0}
+ .main :is(.recent-row,.mobile-tx,.payroll-card) .list-main :is(strong,small){display:block;font-size:14px;line-height:1.23;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+ .main :is(.recent-row,.mobile-tx,.payroll-card) .list-main small:not(.recent-route){font-size:11.5px;color:var(--muted)}
+ .main .recent-row .list-main small.recent-route{display:none}
+ .main :is(.mobile-tx-amount,.recent-row .list-value){font-weight:620;font-size:14px;letter-spacing:-.025em;white-space:nowrap}
+ .main :is(.mobile-tx-main,.recent-row)>.ico{width:13px;flex:none;color:var(--muted)}
+ .main .movement-tabs{display:flex;flex-wrap:nowrap;gap:1px;padding:4px;border-radius:13px;overflow-x:auto;background:var(--paper)}
+ .main .movement-tabs .seg-tab{display:flex;flex:1 0 auto;gap:2px;padding:0 4px;font-size:clamp(11px,3vw,13px);min-height:36px;border-radius:10px;justify-content:center}
+ .main .movement-tabs .seg-tab.active{background:var(--surface);color:var(--ink)}
+ .main .movement-tabs .seg-tab>.ico,.main .ledger>.panel-head h2{display:none}
+ .main .ledger>.panel-head{margin:0 0 7px;align-items:center}
+ .main .ledger>.panel-head p{margin:0;font-size:12px}
+ .main .day-total{display:flex;align-items:center;justify-content:space-between;margin:9px 3px 6px;min-height:32px;color:var(--muted);font-size:13px}
+ .day-total strong{font-size:17px;color:var(--ink)}
+ .main .history-pager{background:var(--paper);padding:8px;border-radius:16px;margin-top:14px}
+ .main .mobile-payroll .payroll-card{padding:0 12px;border-radius:0;border-width:0 0 1px;margin:0}
+ .main .mobile-payroll .payroll-card:first-child{border-top-left-radius:16px;border-top-right-radius:16px}
+ .main .mobile-payroll .payroll-card:last-child{border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+}
+/* Entrada de movimientos */
+dialog.entry-dialog[open]{width:min(100%,480px);background:var(--paper);border:0;border-radius:26px}
+.entry-dialog .modal-head{padding:9px 15px 3px;border:0;gap:0}
+.entry-dialog .modal-title-wrap{text-align:center;padding-left:44px}
+.entry-dialog .modal-head h2{margin:0;font-size:19px}
+.entry-dialog .modal-scroll{padding:0 15px 8px;scroll-padding:8px}
+.entry-dialog .form-footer{grid-template-columns:1fr;padding:8px 15px max(16px,env(safe-area-inset-bottom));border:0}
+.entry-dialog .form-footer [data-action=modal-close]{display:none}
+.entry-dialog .form-footer .button.primary{background:var(--warm);color:#16130f;font-size:17px;border:none;box-shadow:none;border-radius:16px;min-height:52px}
+.quick-entry{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.entry-type{display:flex;align-items:center;justify-content:center;position:relative;width:max-content;margin:auto}
+.entry-type select,.entry-row :is(input,select){appearance:none;-webkit-appearance:none;border:0;background:transparent;box-shadow:none;color:var(--ink);min-width:0;width:100%;text-overflow:ellipsis;text-align:right;text-align-last:right;padding:0;min-height:44px}
+.entry-type select{font-weight:550;color:var(--champagne);text-align:center;text-align-last:center;min-height:34px;padding-inline:16px}
+.entry-type .ico{position:absolute;right:0;width:14px;pointer-events:none;color:var(--champagne)}
+.entry-display{text-align:center;min-width:0}
+.entry-display output{display:block;color:var(--muted);white-space:nowrap;overflow-x:auto;font-size:18px;line-height:1.3}
+.entry-display>div{display:flex;align-items:center;justify-content:center;gap:6px;min-height:57px;font-size:42px;font-weight:720;letter-spacing:-.05em}
+.entry-dialog .entry-display input[name=amount]{border:none;outline-offset:0;width:var(--digits,4ch);max-width:83%;min-width:0;letter-spacing:-.05em;text-align:right;padding:0;background:transparent;color:inherit;font-weight:inherit;font-size:var(--size,42px)!important;box-shadow:none;height:58px}
+.entry-display input::placeholder{color:var(--ink);opacity:1}
+.entry-rows{padding:0 14px;background:color-mix(in srgb,var(--surface) 72%,var(--paper));border-radius:18px}
+.entry-row{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin:0;min-height:clamp(44px,6dvh,53px);border-bottom:1px solid var(--line)}
+.entry-row .ico{width:18px;flex:none;color:var(--muted)}
+.entry-row span{white-space:nowrap;flex:none;font-weight:450}
+.entry-row :is(input,select){flex:1;font-weight:550}
+.entry-row:after{content:'›';font-size:18px;color:var(--muted)}
+.entry-more summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:36px;font-size:13px;color:var(--muted);list-style:none;padding-inline:5px}
+.entry-more summary b{color:var(--champagne);font-weight:550}
+.entry-more summary b:after{content:' ⌄'}
+.entry-more[open] summary b:after{content:' ⌃'}
+.entry-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1dvh,9px)}
+.entry-keys button{background:var(--surface);font-size:24px;color:var(--ink);border:0;border-radius:14px;min-height:clamp(44px,6dvh,54px);touch-action:manipulation;transition:transform .1s}
+.entry-keys button:nth-child(-n+3){background:color-mix(in srgb,var(--surface) 90%,var(--ink));font-size:19px}
+.entry-keys button:nth-child(4n),.entry-keys button:last-child{background:var(--warm);color:#16130f;font-weight:700}
+.entry-keys button[data-entry-key="0"]{grid-column:span 2}
+.entry-keys button:active{transform:scale(.94);filter:brightness(.85)}
+@media(max-width:600px){
+ dialog.entry-dialog[open]{top:auto;bottom:max(0px,calc(100dvh - var(--usable-height,100dvh) - var(--viewport-top,0px)));left:0;transform:none;width:100%;max-width:none;max-height:calc(var(--usable-height,100dvh) - max(10px,env(safe-area-inset-top)));border-radius:25px 25px 0 0}
+ .entry-dialog .entry-row :is(input,select){font-size:14px!important}
+}
+@media(max-width:360px){.entry-row{gap:4px;font-size:12px}.entry-row .ico{display:none}.entry-rows{padding:0 10px}.entry-more summary{font-size:12px}}
+.calc-grid button[data-key="="]{grid-area:auto}
+.calc-grid button:nth-child(4n),.calc-grid button[data-key="="],.main .payment-info .progress>i{background:var(--warm);color:#191612}
+.main .payment-info:empty{display:none}
+.main .home-layout .metric .big{white-space:normal;overflow-wrap:anywhere}
+.main .tabs[data-gesture="payroll-tabs"]{display:flex;gap:3px;justify-content:space-between;background:var(--paper);padding:4px;border-radius:13px;margin:0 0 12px}
+.main .tabs[data-gesture="payroll-tabs"] .tab{flex:1 0 auto;font-size:13px;min-height:38px;border:0;padding:5px 8px;border-radius:10px;color:var(--muted)}
+.main .tabs[data-gesture="payroll-tabs"] .tab.active{background:var(--surface);color:var(--ink)}
+.main .payment-info .payment-free:last-child strong{color:var(--champagne)}
+@media(max-width:850px){
+ .main .payroll-card summary .list-value small{font-size:11px}
+ .main .home-layout .hero .trend-strip{width:32%;height:28%;right:4%}
+ .main .payroll-overview+.tabs+.panel:has(.salary-chart){padding:12px 13px;margin-bottom:12px}
+ .main .payroll-overview+.tabs+.panel:has(.salary-chart) .panel-head{margin-bottom:10px}
+ .main .payroll-overview+.tabs+.panel .salary-month-focus{font-size:12px;margin:8px 0 0;padding:8px}
+ .main .payroll-overview+.tabs+.panel .salary-chart-track{height:128px}
+ .main .payroll-history .payroll-toolbar{gap:6px;margin-bottom:8px}
+ .main .payroll-history .payroll-toolbar .button{font-size:13px;padding:7px}
+}
+.entry-dialog [hidden]{display:none!important}
+.entry-dialog .entry-keys button:focus-visible,.account-selectable:focus-visible,.main [role=button]:focus-visible{outline:2px solid var(--champagne);outline-offset:-3px}

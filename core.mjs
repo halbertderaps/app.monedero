@@ -1,4 +1,4 @@
-export const VERSION='0.9.4 DEV';
+export const VERSION='0.9.5 DEV';
 export const categoriesDefault=['Vivienda y suministros','Alimentación','Transporte y vehículo','Restaurantes','Ocio y suscripciones','Salud','Deporte y montaña','Formación','Viajes','Compras personales','Impuestos y seguros','Otros','Nómina','Intereses','Otros ingresos'];
 export const uid=()=>globalThis.crypto?.randomUUID?.()??('m'+Date.now()+Math.random().toString(36).slice(2));
 export const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -90,7 +90,8 @@ export function stepHomeCard(layout,id,delta){
  [visible[i],visible[i+delta]]=[visible[i+delta],visible[i]];return reorderHomeCards(l,visible);
 }
 
-export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],templates:[],sharedExpenses:[],contacts:[],statementImports:[],statementRules:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false,homeLayout:normalizeHomeLayout()},closed:[],created:today()});
+export const defaultHome=()=>{const favorites=['wealth','income','expense','saving','rate','recent','scheduled','accounts','goals'];return normalizeHomeLayout({favorites,order:favorites})};
+export const empty=()=>({schema:1,revision:0,accounts:[],cards:[],transactions:[],budgets:[],goals:[],payrolls:[],pending:[],recurring:[],templates:[],sharedExpenses:[],contacts:[],statementImports:[],statementRules:[],categories:[...categoriesDefault],settings:{theme:'dark',pin:null,hide:false,homeLayout:defaultHome()},closed:[],created:today()});
 export const favoriteAccounts=s=>[...s.accounts].sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite));
 export const accountList=s=>[...favoriteAccounts(s),...s.cards.filter(x=>x.type==='credit').map(c=>({id:c.id,name:c.name,type:'credit',opening:-(c.debt||0),color:c.color,institution:'Tarjeta'}))];
 export const accountName=(s,id)=>accountList(s).find(a=>a.id===id)?.name||'Sin cuenta';
@@ -219,7 +220,15 @@ export function savePayroll(s,p){
  s.transactions=s.transactions.filter(x=>x.id!==t.id);if(p.account)s.transactions.push(t);
 }
 export function deletePayroll(s,id){s.payrolls=s.payrolls.filter(x=>x.id!==id);s.transactions=s.transactions.filter(x=>x.id!=='pay-'+id)}
-export function goalProgress(s,g,until=today()){return g.account?Math.max(0,balance(s,g.account,until)):g.saved}
+export function goalShare(s,g){
+ if(g.share!=null)return g.share;
+ const peers=s.goals.filter(x=>x.account===g.account);
+ const unassigned=peers.filter(x=>x.share==null),index=unassigned.findIndex(x=>x.id===g.id);
+ const remaining=10000-sum(peers,x=>x.share??0),count=unassigned.length||1;
+ return Math.floor(remaining/count)+(index>=0&&index<remaining%count?1:0);
+}
+export function goalPortion(s,g,n){return Number(BigInt(Math.max(0,n))*BigInt(goalShare(s,g))/10000n)}
+export function goalProgress(s,g,until=today()){return g.account?goalPortion(s,g,balance(s,g.account,until)):g.saved}
 export const goalMonths=(g,saved)=>g.monthly>0?Math.ceil(Math.max(0,g.target-saved)/g.monthly):null;
 export function validateTx(s,t){
  if(t.time!==undefined&&t.time!==''&&!validTime(t.time))throw Error('Hora del movimiento no válida.');
@@ -240,6 +249,13 @@ export function plusDays(d,n){return isoDay(utcDay(d)+n*dayMs)}
 export function validateRule(s,r){
  if(!r||!r.id||typeof r.description!=='string'||!r.description.trim()||!validDate(r.start)||!Object.hasOwn(frequencies,r.frequency)||!['auto','manual'].includes(r.mode??'manual')||typeof r.active!=='boolean'||(r.end&&(!validDate(r.end)||r.end<r.start))||(r.effectiveFrom&&(!validDate(r.effectiveFrom)||r.effectiveFrom<r.start))||(r.skipped&&(!Array.isArray(r.skipped)||r.skipped.some(x=>!validDate(x)))))throw Error('Revisa la programación, las fechas y la frecuencia.');
  validateTx(s,{...r,date:r.start});
+ if(r.held!==undefined){
+  if(!Array.isArray(r.held)||r.held.length>10000||new Set(r.held.map(t=>t.date)).size!==r.held.length)throw Error('Revisa los vencimientos conservados.');
+  for(const t of r.held){
+   if(!validDate(t.date)||typeof t.description!=='string'||!t.description.trim())throw Error('Vencimiento incompleto.');
+   validateTx(s,t);
+  }
+ }
 }
 function monthDistance(a,b){return (+b.slice(0,4)-+a.slice(0,4))*12+ +b.slice(5,7)- +a.slice(5,7)}
 export function dueDates(r,until=today(),from=r.effectiveFrom||r.start){
@@ -260,11 +276,19 @@ export function dueDates(r,until=today(),from=r.effectiveFrom||r.start){
 }
 const occurrenceId=(r,date)=>'rec-'+r.id+'-'+date;
 const txKey=t=>JSON.stringify([t.date,t.origin==='shared-refund'?'shared-refund':t.type,t.account,t.type==='transfer'?t.to:'',t.amount]);
-const recurringTx=(r,date)=>({id:occurrenceId(r,date),description:r.description,type:r.type,date,account:r.account,to:r.type==='transfer'?r.to:'',category:['income','expense'].includes(r.type)?r.category:'',card:r.type==='expense'?(r.card||''):'',amount:r.amount,notes:r.notes||'',origin:'recurring',originId:r.id});
+const makeOccurrence=(r,date)=>({id:occurrenceId(r,date),description:r.description,type:r.type,date,account:r.account,to:r.type==='transfer'?r.to:'',category:['income','expense'].includes(r.type)?r.category:'',card:r.type==='expense'?(r.card||''):'',amount:r.amount,notes:r.notes||'',origin:'recurring',originId:r.id});
+export function occurrenceTerms(r,date){return r.held?.find(t=>t.date===date)||r}
+const recurringTx=(r,date)=>makeOccurrence({...occurrenceTerms(r,date),id:r.id},date);
+const isOccurrence=(r,date)=>r.held?.some(t=>t.date===date)||dueDates(r,date,date).includes(date);
+function occurrenceDates(r,until,from){
+ const dates=new Set(dueDates(r,until,from));
+ for(const t of r.held||[])if(t.date<=until&&(!from||t.date>=from))dates.add(t.date);
+ return [...dates].sort();
+}
 export function recurringPending(s,r,until=today()){
  if(!r?.active)return [];
  const ids=new Set(s.transactions.map(t=>t.id)),skipped=new Set(r.skipped||[]),keys=new Set(s.transactions.map(txKey));
- return dueDates(r,until).filter(date=>!ids.has(occurrenceId(r,date))&&!skipped.has(date)).map(date=>({date,duplicate:keys.has(txKey(recurringTx(r,date)))}));
+ return occurrenceDates(r,until).filter(date=>!ids.has(occurrenceId(r,date))&&!skipped.has(date)).map(date=>({date,duplicate:keys.has(txKey(recurringTx(r,date)))}));
 }
 export function nextRecurring(r,after=today()){
  if(!r?.active)return null;
@@ -278,7 +302,7 @@ export function nextRecurring(r,after=today()){
 // Date, route, category, card and type remain anchored to the source rule.
 export function previewRecurringDate(s,id,date,overrides={},until=today()){
  const r=s.recurring.find(x=>x.id===id);if(!r?.active)throw Error('La regla está pausada o no existe.');
- if(!validDate(date)||date>until||!dueDates(r,date,date).includes(date))throw Error('El vencimiento no es válido o aún no ha llegado.');
+ if(!validDate(date)||date>until||!isOccurrence(r,date))throw Error('El vencimiento no es válido o aún no ha llegado.');
  const t=recurringTx(r,date);
  if(s.transactions.some(x=>x.id===t.id)||(r.skipped||[]).includes(date))return {processed:true,duplicate:false,transaction:t};
  if(Object.hasOwn(overrides,'amount'))t.amount=overrides.amount;
@@ -299,29 +323,37 @@ export function applyRecurringDate(s,id,date,allowDuplicate=false,until=today(),
  if(!allowDuplicate&&duplicate)throw Error('Ya existe un movimiento coincidente. Revisa si corresponde a este vencimiento.');
  s.transactions.push(transaction);return true;
 }
-export function applyRecurring(s,id,until=today()){
+export function applyRecurring(s,id,until=today(),automatic=false){
  const r=s.recurring.find(x=>x.id===id);if(!r?.active)return 0;
  validateRule(s,r);let count=0;
- for(const pending of recurringPending(s,r,until)){if(pending.duplicate)continue;const t=recurringTx(r,pending.date);validateTx(s,t);s.transactions.push(t);count++}
+ for(const pending of recurringPending(s,r,until)){if(pending.duplicate||(automatic&&occurrenceTerms(r,pending.date)!==r))continue;const t=recurringTx(r,pending.date);validateTx(s,t);s.transactions.push(t);count++}
  return count;
 }
 export function skipRecurring(s,id,date,until=today()){
- const r=s.recurring.find(x=>x.id===id);if(!r?.active||!validDate(date)||date>until||!dueDates(r,date,date).includes(date))throw Error('Vencimiento no válido.');
+ const r=s.recurring.find(x=>x.id===id);if(!r?.active||!validDate(date)||date>until||!isOccurrence(r,date))throw Error('Vencimiento no válido.');
  if(s.transactions.some(t=>t.id===occurrenceId(r,date)))throw Error('Ya está registrado.');
  r.skipped=[...new Set([...(r.skipped||[]),date])];
 }
 export function applyAutomatic(s,until=today()){
  let count=0;const errors=[];
- for(const r of s.recurring){if(r.active&&r.mode==='auto'){try{count+=applyRecurring(s,r.id,until)}catch(err){errors.push({id:r.id,message:err.message})}}}
+ for(const r of s.recurring){if(r.active&&r.mode==='auto'){try{count+=applyRecurring(s,r.id,until,true)}catch(err){errors.push({id:r.id,message:err.message})}}}
  return {count,errors};
 }
-export function saveRule(s,rule,previous=null,now=today()){
+export function saveRule(s,rule,previous=null,now=today(),scope='today'){
  const r={...rule,mode:rule.mode||'manual',skipped:[...(previous?.skipped||rule.skipped||[])]};
- // Edits apply prospectively to prevent retroactive duplicate or altered amounts.
- const keys=['start','frequency','type','account','to','card','amount','category'];
+ // Preserve outstanding dates and their original financial terms, including when paused.
+ const keys=['start','frequency','end','type','account','to','card','amount','category','description','notes'];
  const changed=previous&&keys.some(k=>(previous[k]??'')!==(r[k]??''));
- if(previous&&(changed||(!previous.active&&r.active)))r.effectiveFrom=r.start>now?r.start:now;
- else r.effectiveFrom=previous?.effectiveFrom||r.effectiveFrom||r.start;
+ if(previous&&(changed||previous.active!==r.active||scope==='pending')){
+  const next=scope==='next'&&previous.active&&r.active;
+  const dates=previous.active?recurringPending(s,previous,now).map(d=>d.date):(previous.held||[]).map(t=>t.date);
+  r.held=dates.map(date=>{
+   const terms=scope==='pending'?r:scope==='today'&&date===now&&previous.active&&r.active&&changed?r:occurrenceTerms(previous,date);
+   return makeOccurrence({...terms,id:r.id},date);
+  });
+  const first=next?plusDays(now,1):now;
+  r.effectiveFrom=r.start>first?r.start:first;
+ }else r.effectiveFrom=previous?.effectiveFrom||r.effectiveFrom||r.start;
  if(r.effectiveFrom<r.start)r.effectiveFrom=r.start;
  validateRule(s,r);
  s.recurring=s.recurring.filter(x=>x.id!==r.id).concat(r);return r;
@@ -499,7 +531,7 @@ export function saveAccount(s,account,{current=null,date=today()}={}){
  }
  return account;
 }
-export function references(s,id){return (s.sharedExpenses||[]).some(g=>g.receiver===id)||(s.statementImports||[]).some(b=>!b.reversed&&b.account===id)||s.transactions.some(t=>t.account===id||t.to===id||t.card===id)||s.cards.some(c=>c.account===id)||s.goals.some(g=>g.account===id)||s.payrolls.some(p=>p.account===id)||s.recurring.some(r=>r.account===id||r.to===id||r.card===id)||(s.templates||[]).some(t=>t.account===id||t.to===id||t.card===id)||s.pending.some(p=>p.payments.some(x=>x.account===id))}
+export function references(s,id){return (s.sharedExpenses||[]).some(g=>g.receiver===id)||(s.statementImports||[]).some(b=>!b.reversed&&b.account===id)||s.transactions.some(t=>t.account===id||t.to===id||t.card===id)||s.cards.some(c=>c.account===id)||s.goals.some(g=>g.account===id)||s.payrolls.some(p=>p.account===id)||s.recurring.some(r=>r.account===id||r.to===id||r.card===id||r.held?.some(t=>[t.account,t.card,t.to].includes(id)))||(s.templates||[]).some(t=>t.account===id||t.to===id||t.card===id)||s.pending.some(p=>p.payments.some(x=>x.account===id))}
 export function validateBackup(input){return validateState(structuredClone(input))}
 export function validateState(s){const fail=()=>{throw Error('Copia de seguridad incompatible o con datos incoherentes.')};if(!s||s.schema!==1)fail();if(s.revision!==undefined&&(!Number.isSafeInteger(s.revision)||s.revision<0))fail();
  if(s.statementImports===undefined)s.statementImports=[];if(s.statementRules===undefined)s.statementRules=[];if(s.templates===undefined)s.templates=[];if(s.sharedExpenses===undefined)s.sharedExpenses=[];if(s.contacts===undefined)s.contacts=[];if(Array.isArray(s.recurring))s.recurring=s.recurring.map(r=>{if(!r||typeof r!=='object')fail();return {...r,mode:r.mode??'manual',effectiveFrom:r.effectiveFrom||r.start}});
@@ -531,6 +563,10 @@ export function validateState(s){const fail=()=>{throw Error('Copia de seguridad
  try{s.transactions.forEach(t=>validateTx(s,t))}catch{fail()}
  const has=id=>accountList(s).some(a=>a.id===id);
  if(s.budgets.some(b=>!validMonth(b.month)||!s.categories.includes(b.category)||!positive(b.amount))||new Set(s.budgets.map(b=>b.month+'|'+b.category)).size!==s.budgets.length)fail();
+ for(const id of new Set(s.goals.map(g=>g.account).filter(Boolean))){
+  const linked=s.goals.filter(g=>g.account===id);
+  if(linked.some(g=>g.share!==undefined&&(!Number.isInteger(g.share)||g.share<0||g.share>10000))||sum(linked,g=>g.share??0)>10000)throw Error('El reparto de objetivos supera el 100 % de una cuenta.');
+ }
  if(s.goals.some(g=>!name(g.name)||!positive(g.target)||!integer(g.saved)||g.saved<0||!integer(g.monthly)||g.monthly<0||(g.account&&!has(g.account))||(g.deadline&&!validDate(g.deadline))))fail();
  if(s.payrolls.some(p=>!validMonth(p.period)||(!validDate(p.date)&&!(!p.account&&!p.date))||!Array.isArray(p.earnings)||!Array.isArray(p.deductions)||(p.shift!==undefined&&typeof p.shift!=='string')||[...p.earnings,...p.deductions].some(x=>!x||!name(x.name)||!validPayrollAmount(x.amount))||(p.account&&!has(p.account))||(p.attachment&&(!name(p.attachment.name)||typeof p.attachment.data!=='string'||!/^data:(?:application\/pdf|image\/(?:png|jpeg|webp));base64,/.test(p.attachment.data)))))fail();
  if(s.payrolls.some(p=>p.employerContributions!==undefined&&(!Array.isArray(p.employerContributions)||p.employerContributions.some(x=>!x||!name(x.name)||!validPayrollAmount(x.amount)))))fail();
@@ -627,12 +663,13 @@ export function calculate(text,precision=2){
   const m=raw.slice(i).match(/^-?[\d.,]+/);
   if(!m)fail();
   i+=m[0].length;
+  const divisor=raw[i]==='%'?100n:1n;if(divisor===100n)i++;
   if(precision===3){
    if(!/^-?\d+(?:[,.]\d{1,3})?$/.test(m[0]))fail();
    const [whole,frac='']=m[0].split(/[,.]/);
-   return [BigInt(whole+frac.padEnd(3,'0')),scale];
+   return [BigInt(whole+frac.padEnd(3,'0')),scale*divisor];
   }
-  return [BigInt(cents(m[0])),scale];
+  return [BigInt(cents(m[0])),scale*divisor];
  }
  function term(){
   let [n,d]=operand();
@@ -689,7 +726,7 @@ export function replaceCategory(s,old,name){
  if(prefs?.category===old)prefs.category=target;
  if(s.settings.lastCategory===old)s.settings.lastCategory=target;
  s.settings.favoriteCategories=categoryFavorites(s).map(c=>c===old?name:c).filter(Boolean);
- for(const list of [s.transactions,s.recurring,s.templates,s.statementRules,s.budgets]){
+ for(const list of [s.transactions,s.recurring,s.recurring.flatMap(r=>r.held||[]),s.templates,s.statementRules,s.budgets]){
   for(const item of list||[])if(item.category===old)item.category=target;
  }
  for(const batch of s.statementImports||[]){
@@ -712,10 +749,10 @@ export function scheduledMonth(s,m){
  for(const r of s.recurring){
   if(!r.active)continue;
   const skipped=new Set(r.skipped||[]);
-  for(const date of dueDates(r,monthEnd(m),m+'-01')){
+  for(const date of occurrenceDates(r,monthEnd(m),m+'-01')){
    if(skipped.has(date)||recorded.has(occurrenceId(r,date)))continue;
-   result[r.type]+=r.amount;result.count++;
-   if(!Number.isSafeInteger(result[r.type]))throw Error('Revisa los importes programados.');
+   const item=occurrenceTerms(r,date);result[item.type]+=item.amount;result.count++;
+   if(!Number.isSafeInteger(result[item.type]))throw Error('Revisa los importes programados.');
   }
  }
  return result;

@@ -1,5 +1,16 @@
 # Historial de versiones
 
+## 0.9.5 DEV — Inicio, cuentas, historial, movimientos y nóminas
+
+- Inicio calcula el patrimonio a fecha de hoy o al cierre del mes consultado. El gráfico reúne seis meses. Las cuentas etiquetadas como saldo actual siguen mostrando el saldo de hoy.
+- Se conserva el orden de las tarjetas existentes. Para adoptar la distribución nueva, abre la rueda de Inicio, pulsa «Usar diseño compacto» y guarda los cambios. La cantidad de movimientos recientes sigue siendo configurable.
+- En Cuentas, toca la cuenta o tarjeta para ver su actividad. Los tres puntos abren las acciones. La previsión de cada tarjeta descuenta solo esa deuda. La de la cuenta considera todas sus tarjetas de crédito.
+- Toca un movimiento para abrir su ficha. En el móvil también puedes mantenerlo pulsado. El historial conserva búsqueda, filtros, agrupación por día y páginas.
+- El teclado integrado calcula mientras escribes. El porcentaje divide el operando entre 100. Por ejemplo, 200 × 15 % da 30. Para descontar el 15 %, escribe 200 − 200 × 15 %. El teclado del sistema sigue disponible en Configuración.
+- Nóminas reúne el selector anual, el neto, el gráfico mensual de bruto y neto y el historial desplegable.
+- Al editar una regla puedes elegir desde cuándo aplicar los cambios. Los vencimientos anteriores conservados requieren revisión manual, incluso si la regla es automática. Las fechas ya perdidas antes de instalar esta versión no se reconstruyen.
+- Los objetivos de una cuenta comparten su saldo disponible. Se reserva primero el porcentaje indicado en cada objetivo y el resto se divide entre los que tienen el porcentaje vacío. El cambio puede modificar el progreso mostrado, sin mover dinero. El redondeo hacia abajo puede dejar céntimos sin asignar.
+
 ## 0.9.4 DEV — Diseño y navegación
 
 - Programados reúne las reglas en filas desplegables. Los vencimientos por revisar aparecen primero. Desliza una regla a la izquierda para editarla o a la derecha para confirmar una pausa o reanudación. Los mismos controles están dentro de la fila.
